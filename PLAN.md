@@ -7,7 +7,7 @@ Son objetivos. Cada etapa mide y anota el resultado aquí.
 | Meta | Objetivo | Medido |
 | :--- | :--- | :--- |
 | Ejecutable | un solo `.exe`, < 15 MB | 10,2 MB (`chispa.exe` release, etapa 1; 8,3 MB en la etapa 0) |
-| Memoria | lo más bajo posible con un chat activo (WebView2 incluido) | ~170 MB privados en 7 procesos (la app + 6 de WebView2), pantalla de login, etapa 0 |
+| Memoria | lo más bajo posible con un chat activo (WebView2 incluido) | ~267 MB privados en 7 procesos con el chat de un canal en vivo a los 30 s (etapa 2); ~170 MB en el login (etapa 0) |
 | Arranque | < 0,5 s hasta ver el chat | — |
 | Fluidez | 60 fps con chat rápido y emotes animados | — |
 
@@ -50,4 +50,5 @@ Cada etapa termina con `npm run verify` en `verify: ok` y una captura de la vent
    otro (sombreros, máscaras) apilados. Las imágenes las guarda la caché de WebView2; las listas se leen al entrar a un
    canal (las globales, una vez por ejecución).
 4. **Estética.** Pulir vidrio, acento, tipografía y movimiento con capturas.
-5. **Final.** Instalador con ícono.
+5. **Final.** Instalador con ícono: `npx tauri build` ya produce `Chispa_0.1.0_x64-setup.exe` (NSIS, 2,4 MB). Falta
+   publicarlo como release en GitHub.
