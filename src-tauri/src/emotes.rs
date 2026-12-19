@@ -32,6 +32,13 @@ impl Emotes {
         self.0.len()
     }
 
+    /// Every word, in order, for Tab completion.
+    pub fn words(&self) -> Vec<String> {
+        let mut words: Vec<String> = self.0.keys().cloned().collect();
+        words.sort_unstable();
+        words
+    }
+
     /// One set from several, where an earlier one wins a word that two share.
     pub fn layered(sets: impl IntoIterator<Item = Emotes>) -> Self {
         let mut all = HashMap::new();

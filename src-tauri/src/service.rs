@@ -52,6 +52,8 @@ pub struct LoginCode {
 pub struct Channel {
     pub login: String,
     pub display_name: String,
+    /// The emote words of 7TV, BetterTTV and FrankerFaceZ in this chat, for Tab completion.
+    pub emotes: Vec<String>,
 }
 
 #[derive(Clone, Serialize)]
@@ -108,6 +110,7 @@ impl Service {
         let (badges, global, own) =
             join3(helix::badges(&self.http, &reader.access_token, &channel.id), self.global_emotes(), emotes::channel(&self.http, &channel.id)).await;
         let pictures = Pictures { badges: badges?, emotes: Emotes::layered([own, global]) };
+        let emote_words = pictures.emotes.words();
         self.leave();
         let (app, http, broadcaster_id) = (app.clone(), self.http.clone(), channel.id.clone());
         let readers = SessionReaders { secrets: system.secrets.clone(), http: http.clone() };
@@ -122,7 +125,7 @@ impl Service {
         });
         *self.chat.lock().map_err(|_| "workerUnavailable")? = Some(task);
         *self.channel_id.lock().map_err(|_| "workerUnavailable")? = Some(channel.id);
-        Ok(Channel { login: channel.login, display_name: channel.display_name })
+        Ok(Channel { login: channel.login, display_name: channel.display_name, emotes: emote_words })
     }
 
     /// Writes `text` in the chat being read, as an answer to the message `reply_to` when there is one. The saved token

@@ -21,7 +21,7 @@ export const loginCode: LoginCode = { userCode: "ABCD1234", verificationUri: "ht
 export const startsOnCode = query.has("code");
 
 export function join(channel: string): Channel {
-  return { login: channel.toLowerCase(), displayName: channel };
+  return { login: channel.toLowerCase(), displayName: channel, emotes: ["Clap", "catJAM", "LULW", "peepoHappy"] };
 }
 
 const line = (id: string, displayName: string, color: string, parts: ChatLine["parts"]): ChatLine =>

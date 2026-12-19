@@ -20,7 +20,8 @@ export type Session = { state: "loggedOut" } | { state: "loggedIn"; login: strin
 /** The code the person enters at twitch.tv/activate. */
 export type LoginCode = { userCode: string; verificationUri: string; expiresIn: number; opened: boolean };
 
-export type Channel = { login: string; displayName: string };
+/** `emotes`: the emote words of 7TV, BTTV and FFZ in this chat, for Tab completion. */
+export type Channel = { login: string; displayName: string; emotes: string[] };
 
 export type Badge = { title: string; url: string };
 

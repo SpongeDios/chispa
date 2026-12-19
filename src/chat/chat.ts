@@ -6,6 +6,7 @@ import type { Feature } from "../app/modules";
 import { desktop, type ChatStatus, type ChatUpdate } from "../bridge/desktop";
 import { namesMe } from "../bridge/mentions";
 import { reply, type ReplyTarget } from "../bridge/reply";
+import { completer, remember as rememberName } from "./complete";
 import { h, setText, show } from "../ui/dom";
 import { enter, fadeIn } from "../ui/motion";
 import { actionButton, chatLine, emptyState, glassPanel, setStatus, statusLabel, textField, type Tone } from "../ui/ui";
@@ -52,6 +53,11 @@ export const chat: Feature = {
     /** The lines of the channel being read; null while choosing one. */
     let lines: HTMLElement | null = null;
     let status: HTMLSpanElement | null = null;
+    /** What Tab completes: the people who wrote lately, and the emotes of the chat. */
+    const names: string[] = [];
+    let channelEmotes: string[] = [];
+    const seenEmotes = new Set<string>();
+    const complete = completer(() => ({ names, emotes: [...channelEmotes, ...seenEmotes] }));
 
     const hear = (update: ChatUpdate): void => {
       if (update.kind === "status") {
@@ -64,6 +70,8 @@ export const chat: Feature = {
       const atBottom = lines.scrollHeight - lines.scrollTop - lines.clientHeight < NEAR_BOTTOM;
       lines.querySelector(":scope > .empty-state")?.remove();
       const { line } = update;
+      rememberName(names, line.displayName);
+      for (const part of line.parts) if (part.kind === "emote" && seenEmotes.size < 2000) seenEmotes.add(part.text);
       const piece = chatLine({ name: line.displayName, color: line.color, badges: line.badges, parts: line.parts, action: line.action, highlighted: namesMe(line, me) });
       lines.append(piece);
       while (lines.childElementCount > KEPT) lines.firstElementChild?.remove();
@@ -78,6 +86,9 @@ export const chat: Feature = {
     const choose = (problem?: string, name = ""): void => {
       lines = null;
       status = null;
+      names.length = 0;
+      channelEmotes = [];
+      seenEmotes.clear();
       // An answer belongs to the chat it was chosen in.
       reply.set(null);
       const field = textField({ placeholder: t("channelPlaceholder"), label: t("channelPrompt") });
@@ -111,6 +122,7 @@ export const chat: Feature = {
         const channel = await desktop.join(name);
         remember(channel.login);
         setText(title, channel.displayName);
+        channelEmotes = channel.emotes;
       } catch (code) {
         remember(null);
         choose(refusal(code), name);
@@ -160,6 +172,14 @@ export const chat: Feature = {
 
       field.addEventListener("keydown", event => {
         if (event.key === "Escape") reply.set(null);
+        if (event.key !== "Tab" || event.ctrlKey || event.altKey) return;
+        const done = complete.next(field.value, field.selectionStart ?? field.value.length, event.shiftKey);
+        // In an empty box Tab moves on, as usual; with text it stays in the box even when nothing matches.
+        if (!done && field.value.trim() === "") return;
+        event.preventDefault();
+        if (!done) return;
+        field.value = done.value;
+        field.setSelectionRange(done.caret, done.caret);
       });
       field.addEventListener("input", () => show(problem, false));
       const form = h("form", { class: "chat-write" }, replyBar, h("div", { class: "chat-write-row" }, field, send), problem);
