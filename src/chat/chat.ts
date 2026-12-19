@@ -9,7 +9,7 @@ import { reply, type ReplyTarget } from "../bridge/reply";
 import { completer, remember as rememberName } from "./complete";
 import { h, setText, show } from "../ui/dom";
 import { enter, fadeIn } from "../ui/motion";
-import { actionButton, chatLine, emptyState, glassPanel, setStatus, statusLabel, textField, type Tone } from "../ui/ui";
+import { actionButton, chatLine, emptyState, listGroup, listRow, navBar, screen, sendButton, setStatus, statusLabel, textField, type Tone } from "../ui/ui";
 import { refusal, t, type Message } from "../i18n/messages";
 import "./chat.css";
 
@@ -49,7 +49,7 @@ export const chat: Feature = {
   id: "chat",
   mount: ({ session, onUnmount }) => {
     const me = session.state === "loggedIn" ? session.login : "";
-    const panel = glassPanel({ class: "chat" });
+    const panel = screen({ class: "chat" });
     /** The lines of the channel being read; null while choosing one. */
     let lines: HTMLElement | null = null;
     let status: HTMLSpanElement | null = null;
@@ -97,17 +97,15 @@ export const chat: Feature = {
       const note = statusLabel(problem ?? "", "warning");
       show(note, Boolean(problem));
       const form = h("form", { class: "chat-choose" },
-        h("h2", { class: "chat-choose-title" }, t("channelPrompt")),
-        h("p", { class: "chat-choose-note" }, t("channelNote")),
-        h("div", { class: "chat-choose-row" }, field, join),
-        note,
+        listGroup({ header: t("channelPrompt"), rows: [listRow({ field })], footer: t("channelNote") }),
+        h("div", { class: "chat-choose-actions" }, join, note),
       );
       form.addEventListener("submit", event => {
         event.preventDefault();
         const name = field.value.trim().replace(/^[@#]/, "");
         if (name) void open(name);
       });
-      panel.replaceChildren(form);
+      panel.replaceChildren(navBar({ title: t("tabChat") }).bar, form);
       fadeIn(panel);
       field.focus();
     };
@@ -131,18 +129,19 @@ export const chat: Feature = {
 
     const reading = (name: string): HTMLElement => {
       status = statusLabel(t("statusConnecting"));
-      lines = h("div", { class: "chat-lines", role: "log", "aria-live": "polite" }, emptyState({ title: t("chatEmptyTitle"), note: t("chatEmptyNote") }));
+      lines = h("div", { class: "chat-lines", role: "log", "aria-live": "polite" }, emptyState({ title: t("chatEmptyTitle"), note: t("chatEmptyNote"), symbol: "chat" }));
       const change = actionButton({
         label: t("changeChannel"),
+        kind: "plain",
         onClick: () => {
           remember(null);
           void desktop.leave().finally(() => choose());
         },
       });
-      const title = h("h2", { class: "chat-channel" }, name);
-      panel.replaceChildren(h("header", { class: "chat-header" }, title, status, change), lines, composer());
+      const nav = navBar({ title: name, subtitle: status, trailing: change });
+      panel.replaceChildren(nav.bar, lines, composer());
       fadeIn(panel);
-      return title;
+      return nav.title;
     };
 
     /**
@@ -151,9 +150,10 @@ export const chat: Feature = {
      */
     const composer = (): HTMLElement => {
       const field = textField({ placeholder: t("writePlaceholder"), label: t("writePlaceholder"), maxLength: MESSAGE_LIMIT });
-      const send = actionButton({ label: t("send"), kind: "primary", type: "submit" });
+      const send = sendButton(t("send"));
+      send.disabled = true;
       const replying = statusLabel("");
-      const dropReply = actionButton({ label: "✕", onClick: () => reply.set(null) });
+      const dropReply = actionButton({ label: "✕", kind: "plain", onClick: () => reply.set(null) });
       dropReply.setAttribute("aria-label", t("cancel"));
       const replyBar = h("div", { class: "chat-reply" }, replying, dropReply);
       const problem = statusLabel("", "warning");
@@ -180,14 +180,24 @@ export const chat: Feature = {
         if (!done) return;
         field.value = done.value;
         field.setSelectionRange(done.caret, done.caret);
+        ready();
       });
-      field.addEventListener("input", () => show(problem, false));
+      // As in Messages, the send button lights up only when there is something to send.
+      const ready = (): void => {
+        send.disabled = sending || field.value.trim() === "";
+      };
+      let sending = false;
+      field.addEventListener("input", () => {
+        show(problem, false);
+        ready();
+      });
       const form = h("form", { class: "chat-write" }, replyBar, h("div", { class: "chat-write-row" }, field, send), problem);
       form.addEventListener("submit", event => {
         event.preventDefault();
         const text = field.value.trim();
-        if (!text || send.disabled) return;
-        send.disabled = true;
+        if (!text || sending) return;
+        sending = true;
+        ready();
         show(problem, false);
         desktop.send(text, reply.get()?.id)
           .then(() => {
@@ -199,7 +209,8 @@ export const chat: Feature = {
             show(problem, true);
           })
           .finally(() => {
-            send.disabled = false;
+            sending = false;
+            ready();
             field.focus();
           });
       });

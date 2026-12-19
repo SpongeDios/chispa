@@ -1,20 +1,26 @@
 # Interfaz y vistas
 
-## Estética: neón discreto, tipo iOS
+## Estética: una app de iPhone en modo oscuro
 
-- **Fondo:** la ventana usa el Mica de Windows 11 (`tauri.conf.json`, `windowEffects`). Encima van superficies de
-  vidrio casi negras (`glassPanel`, `--glass`) con desenfoque.
-- **Un solo acento:** `--accent` en `src/ui/palette.css`. Se usa poco: una mención, el cursor, el botón principal, el
-  foco. Un color nuevo se agrega como variable en `palette.css`, nunca suelto en otro CSS.
-- **Formas:** esquinas de `--radius` (14 px) en paneles y pastillas redondas en botones y campos.
-- **Letra:** Segoe UI Variable (la de Windows 11). Títulos con `--font-display`.
-- **Un botón principal por pantalla**, como mucho (`kind: "primary"`).
+- **Estructura de iOS:** cada pestaña es una `screen` con su `navBar` arriba (título grande, una línea de estado y una
+  acción a la derecha) y la `tabBar` abajo (Chat, Menciones, Cuenta), con el contador rojo de iOS. Las listas de
+  ajustes son `listGroup` + `listRow` (agrupadas, con separadores que empiezan en el texto). La caja de mensaje imita a
+  Mensajes: una cápsula con el botón redondo de enviar (`sendButton`), que solo se enciende con texto.
+- **Colores de sistema de iOS** (Human Interface Guidelines, modo oscuro) en `src/ui/palette.css`: fondo negro, grises
+  agrupados, etiquetas con sus opacidades. **Un solo tinte:** `--accent`, el systemCyan de iOS (#64D2FF), que conserva el
+  neón de Chispa. Se usa poco: la pestaña activa, una mención, el cursor, el botón principal. Un color nuevo se agrega
+  como variable en `palette.css`, nunca suelto en otro CSS.
+- **Letra:** la de Apple si está instalada (`-apple-system`, SF Pro); en Windows, Segoe UI Variable. Tamaños de iOS:
+  título grande de 30 px, cuerpo de 15–17 px, notas de 13 px.
+- **Íconos:** `icon()` en `ui.ts`, trazos de 24 unidades en el color del texto. Marcado fijo, nunca armado con datos.
+- **Un botón principal por pantalla**, como mucho (`kind: "primary"`). Las acciones de barra son `kind: "plain"`.
 
 ## Movimiento
 
 - Toda animación toma su curva y su duración de `src/ui/motion.ts` (y de las `--motion-*` de `base.css`, que tienen
   los mismos valores).
 - Un mensaje nuevo entra con `enter`. Un contenido que reemplaza a otro, con `fadeIn`.
+- La curva es la de iOS, `cubic-bezier(.32, .72, 0, 1)`.
 - Con "reducir movimiento" activado en Windows no se anima nada (`reducedMotion`).
 
 ## Librería de componentes
@@ -30,6 +36,8 @@
 
 - `http://127.0.0.1:1420/`: la pantalla de inicio de sesión.
 - `http://127.0.0.1:1420/?login=tu_nombre`: el chat de alguien con sesión.
-- `http://127.0.0.1:1420/?login=tu_nombre&sample`: el mismo chat con mensajes de muestra y una mención.
+- `http://127.0.0.1:1420/?login=tu_nombre&sample&channel=Nissaxter`: el chat de un canal con mensajes de muestra y
+  una mención.
+- `http://127.0.0.1:1420/?code`: la pantalla del código de inicio de sesión.
 
 Toda pantalla nueva suma su caso de muestra en `src/bridge/preview/`.

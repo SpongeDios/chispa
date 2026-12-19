@@ -6,7 +6,7 @@ import type { Feature } from "../app/modules";
 import { desktop, type LoginCode } from "../bridge/desktop";
 import { h, show } from "../ui/dom";
 import { fadeIn } from "../ui/motion";
-import { actionButton, codeDisplay, glassPanel, setStatus, statusLabel } from "../ui/ui";
+import { actionButton, appIcon, codeDisplay, screen, setStatus, statusLabel } from "../ui/ui";
 import { refusal, t } from "../i18n/messages";
 import "./login.css";
 
@@ -14,7 +14,7 @@ export const login: Feature = {
   id: "login",
   mount: ({ onUnmount }) => {
     const body = h("div", { class: "login-body" });
-    const panel = glassPanel({ class: "login" }, h("div", { class: "login-spark", "aria-hidden": "true" }), body);
+    const panel = screen({ class: "login" }, appIcon(), body);
 
     const swap = (...children: HTMLElement[]): void => {
       body.replaceChildren(...children);

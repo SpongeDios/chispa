@@ -6,10 +6,27 @@
 import type { Badge, Part } from "../bridge/desktop-types";
 import { h, type Child } from "./dom";
 
+/** The icons of the interface, drawn on a 24-unit grid in the current color. Fixed markup, never built from data. */
+const ICONS = {
+  chat: '<path d="M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-8l-5 4v-4H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/>',
+  mentions: '<circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-3.9 7.9"/>',
+  account: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>',
+  send: '<path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/>',
+  spark: '<path fill="currentColor" stroke="none" d="M12 1.5c.7 5.3 2.9 8.3 10.5 10.5-7.6 2.2-9.8 5.2-10.5 10.5C11.3 17.2 9.1 14.2 1.5 12 9.1 9.8 11.3 6.8 12 1.5z"/>',
+} as const;
+
+export type IconName = keyof typeof ICONS;
+
+export function icon(name: IconName): HTMLSpanElement {
+  const node = h("span", { class: "icon", "aria-hidden": "true" });
+  node.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS[name]}</svg>`;
+  return node;
+}
+
 type ButtonOptions = {
   label: string;
-  /** `primary` carries the neon accent; use it for one action per screen at most. */
-  kind?: "primary" | "quiet";
+  /** `primary` carries the tint; use it for one action per screen at most. `plain` is a bar button: tinted text. */
+  kind?: "primary" | "quiet" | "plain";
   disabled?: boolean;
   /** `submit` sends its form. */
   type?: "button" | "submit";
@@ -42,13 +59,88 @@ export function setStatus(label: HTMLSpanElement, text: string, tone: Tone): voi
   label.className = `status status-${tone}`;
 }
 
-export function emptyState({ title, note }: { title: string; note?: string }): HTMLDivElement {
-  return h("div", { class: "empty-state" }, h("p", { class: "empty-title" }, title), note && h("p", { class: "empty-note" }, note));
+export function emptyState({ title, note, symbol }: { title: string; note?: string; symbol?: IconName }): HTMLDivElement {
+  return h("div", { class: "empty-state" }, symbol && icon(symbol), h("p", { class: "empty-title" }, title), note && h("p", { class: "empty-note" }, note));
 }
 
-/** A frosted surface over the window's Mica. */
+/** A rounded grey surface, as iOS groups content. */
 export function glassPanel(attributes: Record<string, string>, ...children: Child[]): HTMLElement {
   return h("section", { ...attributes, class: `glass ${attributes.class ?? ""}`.trim() }, ...children);
+}
+
+/** One whole screen of the app, under its navigation bar. */
+export function screen(attributes: Record<string, string>, ...children: Child[]): HTMLElement {
+  return h("section", { ...attributes, class: `screen ${attributes.class ?? ""}`.trim() }, ...children);
+}
+
+/** The bar at the top of a screen: a large title, a line under it, and an action at the right. */
+export function navBar({ title, subtitle, trailing }: { title: string; subtitle?: HTMLElement; trailing?: HTMLElement }): {
+  bar: HTMLElement; title: HTMLElement;
+} {
+  const heading = h("h1", { class: "nav-title" }, title);
+  const titles = h("div", { class: "nav-titles" }, heading, subtitle && h("div", { class: "nav-subtitle" }, subtitle));
+  return { bar: h("header", { class: "nav-bar" }, titles, trailing), title: heading };
+}
+
+export type Tab = { id: string; label: string; symbol: IconName };
+
+/** The bar of tabs at the bottom of the app. Each tab can carry a red count. */
+export function tabBar(tabs: Tab[], onSelect: (id: string) => void): {
+  bar: HTMLElement; select: (id: string) => void; setCount: (id: string, count: number) => void;
+} {
+  const buttons = new Map<string, { button: HTMLButtonElement; count: HTMLSpanElement }>();
+  const bar = h("nav", { class: "tab-bar", role: "tablist" });
+  for (const tab of tabs) {
+    const count = countBadge(0);
+    const button = h("button", { class: "tab", type: "button", role: "tab", "aria-selected": "false" }, icon(tab.symbol), tab.label, count);
+    button.addEventListener("click", () => onSelect(tab.id));
+    buttons.set(tab.id, { button, count });
+    bar.append(button);
+  }
+  return {
+    bar,
+    select: id => {
+      for (const [tab, { button }] of buttons) {
+        button.className = tab === id ? "tab tab-active" : "tab";
+        button.setAttribute("aria-selected", String(tab === id));
+      }
+    },
+    setCount: (id, count) => {
+      const tab = buttons.get(id);
+      if (tab) setCount(tab.count, count);
+    },
+  };
+}
+
+/** A grouped inset list: an optional header above, rows on one rounded surface, and a footnote below. */
+export function listGroup({ header, footer, rows }: { header?: string; footer?: HTMLElement | string; rows: HTMLElement[] }): HTMLElement {
+  return h("section", { class: "list-group" },
+    header && h("h2", { class: "list-header" }, header),
+    h("div", { class: "list-rows" }, ...rows),
+    footer && h("div", { class: "list-footer" }, footer),
+  );
+}
+
+/** One row of a list: a label with a value at the right, a field, or an action (`onClick`; `destructive` in red). */
+export function listRow({ label, value, field, destructive = false, onClick }: {
+  label?: string; value?: string; field?: HTMLElement; destructive?: boolean; onClick?: () => void;
+}): HTMLElement {
+  const children = [label, value !== undefined && h("span", { class: "list-row-value" }, value), field];
+  const className = destructive ? "list-row list-row-destructive" : "list-row";
+  if (!onClick) return h("div", { class: className }, ...children);
+  const row = h("button", { class: className, type: "button" }, ...children);
+  row.addEventListener("click", onClick);
+  return row;
+}
+
+/** The round send button of the message bar. */
+export function sendButton(label: string): HTMLButtonElement {
+  return h("button", { class: "send-button", type: "submit", "aria-label": label, title: label }, icon("send"));
+}
+
+/** The app's icon, for the first screen. */
+export function appIcon(): HTMLElement {
+  return h("div", { class: "app-icon" }, icon("spark"));
 }
 
 /** The login code, large and spaced, so it reads at a glance. */

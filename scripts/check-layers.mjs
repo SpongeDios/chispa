@@ -1,4 +1,4 @@
-// Refuses an import that crosses the layers of src/. One folder per feature (login, chat, mentions), the shared
+// Refuses an import that crosses the layers of src/. One folder per feature (login, chat, mentions, account), the shared
 // component library in ui, the native bridge (and the types of what it carries) in bridge, the words in i18n, and the
 // frame in app.
 //
@@ -15,7 +15,7 @@ import { fileURLToPath } from "node:url";
 
 const src = resolve(fileURLToPath(new URL("..", import.meta.url)), "src");
 const SHARED = ["ui", "bridge", "i18n"];
-const FEATURES = ["login", "chat", "mentions"];
+const FEATURES = ["login", "chat", "mentions", "account"];
 const ALLOWED = {
   ui: ["ui", "bridge", "i18n"],
   bridge: ["bridge", "ui", "i18n"],

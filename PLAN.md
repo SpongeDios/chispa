@@ -49,6 +49,7 @@ Cada etapa termina con `npm run verify` en `verify: ok` y una captura de la vent
 3. **Emotes de terceros (hecho, adelantado).** 7TV, BTTV y FFZ, globales y del canal, animados, y los que van encima de
    otro (sombreros, máscaras) apilados. Las imágenes las guarda la caché de WebView2; las listas se leen al entrar a un
    canal (las globales, una vez por ejecución).
-4. **Estética.** Pulir vidrio, acento, tipografía y movimiento con capturas.
+4. **Estética (hecha): una app de iPhone.** Pestañas abajo (Chat, Menciones con contador rojo, Cuenta), títulos
+   grandes, listas agrupadas, caja tipo Mensajes con botón redondo, colores de sistema de iOS y su curva de movimiento.
 5. **Final.** Instalador con ícono: `npx tauri build` ya produce `Chispa_0.1.0_x64-setup.exe` (NSIS, 2,4 MB). Falta
    publicarlo como release en GitHub.

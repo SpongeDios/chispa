@@ -1,22 +1,14 @@
+/* iOS onboarding: the app's icon, a large title and a note centered, and wide buttons. */
 .login {
-  margin: auto;
-  width: min(100%, 340px);
-  padding: 36px 28px 28px;
-  display: flex;
-  flex-direction: column;
+  justify-content: center;
   align-items: center;
-  gap: 14px;
+  gap: 22px;
+  padding: 32px 28px;
   text-align: center;
 }
-.login-body { display: flex; flex-direction: column; align-items: center; gap: 14px; }
-.login-spark {
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background: var(--accent);
-  box-shadow: var(--accent-glow), 0 0 48px rgba(95, 243, 255, .25);
-  margin-bottom: 6px;
-}
-.login-title { margin: 0; font: 600 22px/1.2 var(--font-display); letter-spacing: -.01em; }
-.login-note { margin: 0; color: var(--secondary); }
-.login-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.login-body { width: min(100%, 340px); display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.login-title { margin: 0; font: 700 28px/1.15 var(--font-display); letter-spacing: .01em; }
+.login-note { margin: 0 0 8px; color: var(--secondary); font-size: 15px; }
+.login-body > .button { width: 100%; padding: 15px 20px; font-size: 17px; border-radius: 14px; }
+.login-actions { width: 100%; display: flex; flex-direction: column; gap: 10px; }
+.login-actions .button { width: 100%; padding: 14px 20px; font-size: 17px; border-radius: 14px; }

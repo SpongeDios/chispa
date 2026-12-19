@@ -2,9 +2,9 @@
 // are the `--motion-*` properties in base.css. Every animation in TypeScript takes its timing from here.
 
 export const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-export const easing = "cubic-bezier(.22, .7, .36, 1)";
+export const easing = "cubic-bezier(.32, .72, 0, 1)";
 /** Milliseconds. `enter` brings a new line in, `fade` swaps content. */
-export const durations = { enter: 220, fade: 160 } as const;
+export const durations = { enter: 320, fade: 200 } as const;
 
 /** A node that is not shown cannot animate. */
 function still(node: HTMLElement): boolean {

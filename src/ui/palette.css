@@ -1,27 +1,28 @@
 /*
- * Discreet neon: near-black glass, quiet greys, and ONE accent used sparingly (a mention, the caret, the send
- * button, focus). Change the accent here and nowhere else.
+ * iOS dark appearance: true black behind everything, grouped surfaces in iOS's system greys, labels in its label
+ * opacities, and ONE tint used sparingly (systemCyan, which keeps Chispa's neon). Change the tint here and nowhere else.
+ * Values from Apple's Human Interface Guidelines, dark mode system colors.
  */
 :root {
   color-scheme: dark;
-  --accent: #5ff3ff;
-  --accent-soft: rgba(95, 243, 255, .14);
-  --accent-glow: 0 0 18px rgba(95, 243, 255, .35);
-  --accent-ink: #041417;
+  --accent: #64d2ff;                       /* systemCyan, dark: the tint */
+  --accent-soft: rgba(100, 210, 255, .16);
+  --accent-glow: 0 0 18px rgba(100, 210, 255, .35);
+  --accent-ink: #00161d;                   /* text on the tint */
 
-  /* The window shows Windows' Mica through these. */
-  --canvas: rgba(10, 11, 15, .55);
-  --glass: rgba(24, 26, 33, .62);
-  --glass-strong: rgba(32, 35, 44, .78);
-  --glass-edge: rgba(255, 255, 255, .07);
-  --hairline: rgba(255, 255, 255, .06);
+  --canvas: #000;                          /* systemBackground */
+  --glass: #1c1c1e;                        /* secondarySystemBackground: grouped rows */
+  --glass-strong: #2c2c2e;                 /* tertiarySystemBackground */
+  --fill: rgba(118, 118, 128, .24);        /* tertiarySystemFill: fields, quiet buttons */
+  --bar: rgba(18, 18, 20, .72);            /* the material of the bars, over a blur */
+  --glass-edge: rgba(84, 84, 88, .36);
+  --hairline: rgba(84, 84, 88, .65);       /* separator */
 
-  --text: #eef0f6;
-  --secondary: #8d93a5;
-  --faint: #5b6072;
+  --text: #fff;                            /* label */
+  --secondary: rgba(235, 235, 245, .6);    /* secondaryLabel */
+  --faint: rgba(235, 235, 245, .3);        /* tertiaryLabel */
 
-  --live: #4ade80;
-  --warning: #ff8a7a;
-
-  --shadow: 0 10px 30px rgba(0, 0, 0, .35);
+  --live: #30d158;                         /* systemGreen */
+  --warning: #ff9f0a;                      /* systemOrange */
+  --red: #ff453a;                          /* systemRed: badges, destructive rows */
 }

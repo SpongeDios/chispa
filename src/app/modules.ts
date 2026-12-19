@@ -11,7 +11,7 @@ import type { Session } from "../bridge/desktop";
 export type Context = { session: Session; refresh: () => void; onUnmount: (stop: () => void) => void };
 
 export type Feature = {
-  id: "login" | "chat" | "mentions";
+  id: "login" | "chat" | "mentions" | "account";
   /** Builds the feature's piece of the screen. */
   mount: (context: Context) => HTMLElement;
 };

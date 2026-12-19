@@ -3,11 +3,14 @@
  * - `?login=<name>` shows the chat of a logged-in person.
  * - `?sample` streams sample lines, one of them a mention.
  * - `?code` shows the login code screen.
+ * - `?channel=<name>` opens the chat of that channel, as if it were the one remembered.
  */
 import type { AppInfo, Channel, ChatLine, ChatUpdate, LoginCode, Session } from "../desktop-types";
 
 const query = new URLSearchParams(typeof location === "undefined" ? "" : location.search);
 const me = query.get("login") ?? "tu_nombre";
+// The chat remembers its channel under this key (src/chat/chat.ts).
+if (query.has("channel")) localStorage.setItem("chispa.channel", query.get("channel") ?? "");
 
 export const appInfo: AppInfo = { version: "preview", capabilities: { secrets: false, webPage: false, viewWatch: false } };
 

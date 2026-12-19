@@ -5,7 +5,7 @@ import { namesMe } from "../bridge/mentions";
 import { reply } from "../bridge/reply";
 import { h } from "../ui/dom";
 import { enter } from "../ui/motion";
-import { chatLine, countBadge, emptyState, glassPanel, setCount } from "../ui/ui";
+import { chatLine, emptyState, navBar, screen } from "../ui/ui";
 import { t } from "../i18n/messages";
 import "./mentions.css";
 
@@ -16,9 +16,7 @@ export const mentions: Feature = {
   id: "mentions",
   mount: ({ session, onUnmount }) => {
     const me = session.state === "loggedIn" ? session.login : "";
-    const list = h("div", { class: "mentions-list" }, emptyState({ title: t("mentionsEmpty"), note: t("mentionsHint") }));
-    const count = countBadge(0);
-    let found = 0;
+    const list = h("div", { class: "mentions-list" }, emptyState({ title: t("mentionsEmpty"), note: t("mentionsHint"), symbol: "mentions" }));
     onUnmount(desktop.onChat(update => {
       if (update.kind !== "line" || !namesMe(update.line, me)) return;
       const { line } = update;
@@ -37,9 +35,8 @@ export const mentions: Feature = {
       });
       list.prepend(piece);
       while (list.childElementCount > KEPT) list.lastElementChild?.remove();
-      setCount(count, ++found);
       enter(piece);
     }));
-    return glassPanel({ class: "mentions" }, h("header", { class: "mentions-header" }, h("h2", {}, t("mentionsTitle")), count), list);
+    return screen({ class: "mentions" }, navBar({ title: t("mentionsTitle") }).bar, list);
   },
 };
