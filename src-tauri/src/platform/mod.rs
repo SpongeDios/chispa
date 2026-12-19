@@ -10,8 +10,6 @@
 //! takes the field it needs, never the whole `System`.
 
 mod secrets;
-// The login of stage 1 opens twitch.tv/activate with it. Until then only the tests call it.
-#[allow(dead_code)]
 mod web_page;
 
 #[cfg(test)]
@@ -59,8 +57,6 @@ impl Capabilities {
 #[derive(Clone)]
 pub struct System {
     pub secrets: Arc<dyn SecretStore>,
-    // Opens twitch.tv/activate when the login arrives (stage 1).
-    #[allow(dead_code)]
     pub web_page: Arc<dyn WebPage>,
     pub capabilities: Capabilities,
 }

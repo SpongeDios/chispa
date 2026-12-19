@@ -1,20 +1,33 @@
-/** The messages that name the person, gathered so they can answer each one. */
+/** The lines that name the person, gathered from the chat as they arrive, so they can answer each one. */
 import type { Feature } from "../app/modules";
 import { desktop } from "../bridge/desktop";
-import { mentionsOf } from "../bridge/mentions";
+import { namesMe } from "../bridge/mentions";
 import { h } from "../ui/dom";
-import { chatLine, countBadge, emptyState, glassPanel } from "../ui/ui";
+import { enter } from "../ui/motion";
+import { chatLine, countBadge, emptyState, glassPanel, setCount } from "../ui/ui";
 import { t } from "../i18n/messages";
 import "./mentions.css";
 
+/** Mentions kept; the oldest leave first. */
+const KEPT = 50;
+
 export const mentions: Feature = {
   id: "mentions",
-  mount: ({ session }) => {
+  mount: ({ session, onUnmount }) => {
     const me = session.state === "loggedIn" ? session.login : "";
-    const found = mentionsOf(desktop.sampleMessages(), me);
-    const list = h("div", { class: "mentions-list" });
-    if (found.length === 0) list.append(emptyState({ title: t("mentionsEmpty") }));
-    for (const message of found) list.append(chatLine({ name: message.displayName, color: message.color, text: message.text, highlighted: false }));
-    return glassPanel({ class: "mentions" }, h("header", { class: "mentions-header" }, h("h2", {}, t("mentionsTitle")), countBadge(found.length)), list);
+    const list = h("div", { class: "mentions-list" }, emptyState({ title: t("mentionsEmpty") }));
+    const count = countBadge(0);
+    let found = 0;
+    onUnmount(desktop.onChat(update => {
+      if (update.kind !== "line" || !namesMe(update.line, me)) return;
+      const { line } = update;
+      list.querySelector(":scope > .empty-state")?.remove();
+      const piece = chatLine({ name: line.displayName, color: line.color, badges: line.badges, parts: line.parts, action: line.action, highlighted: false });
+      list.prepend(piece);
+      while (list.childElementCount > KEPT) list.lastElementChild?.remove();
+      setCount(count, ++found);
+      enter(piece);
+    }));
+    return glassPanel({ class: "mentions" }, h("header", { class: "mentions-header" }, h("h2", {}, t("mentionsTitle")), count), list);
   },
 };

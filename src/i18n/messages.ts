@@ -8,12 +8,26 @@ const es = {
   loginTitle: "Tu chat, sin ruido",
   loginNote: "Inicia sesión con Twitch para leer el chat, escribir y responder a quien te nombra.",
   logIn: "Iniciar sesión con Twitch",
-  logInSoon: "El inicio de sesión llega en la etapa 1.",
+  loginCodeTitle: "Escribe este código en Twitch",
+  loginCodeOpened: "Abrimos twitch.tv/activate en tu navegador. Escribe el código ahí y acepta los permisos.",
+  loginCodeNotOpened: "Abre twitch.tv/activate en tu navegador, escribe el código y acepta los permisos.",
+  loginWaiting: "Esperando a Twitch…",
+  reopenLoginPage: "Abrir la página otra vez",
+  cancel: "Cancelar",
+  tryAgain: "Reintentar",
   logOut: "Cerrar sesión",
   loggedInAs: "Conectado como {login}",
+  channelPrompt: "¿Qué chat quieres leer?",
+  channelNote: "Escribe el nombre del canal de Twitch.",
+  channelPlaceholder: "nombre del canal",
+  join: "Entrar",
+  changeChannel: "Cambiar de canal",
+  statusConnecting: "Conectando…",
+  statusLive: "En vivo",
+  statusReconnecting: "Reconectando…",
   chatEmptyTitle: "Todavía no hay mensajes",
   chatEmptyNote: "Cuando alguien escriba en el chat, aparecerá aquí.",
-  writePlaceholder: "Escribe un mensaje…",
+  writePlaceholder: "Escribir llega en la etapa 2…",
   send: "Enviar",
   mentionsTitle: "Menciones",
   mentionsEmpty: "Nadie te ha nombrado todavía.",
@@ -26,6 +40,16 @@ const es = {
   workerUnavailable: "Algo falló dentro de la app. Inténtalo de nuevo.",
   notAWebPage: "Esa dirección no es una página web segura.",
   browserUnavailable: "No se pudo abrir el navegador.",
+  twitchUnavailable: "No se pudo conectar con Twitch. Revisa tu internet.",
+  twitchRefused: "Twitch rechazó el pedido.",
+  loginExpired: "El código venció. Pide uno nuevo.",
+  loginDenied: "No aceptaste los permisos en Twitch.",
+  sessionExpired: "Tu sesión venció. Inicia sesión de nuevo.",
+  notLoggedIn: "Primero inicia sesión.",
+  channelNotFound: "No existe un canal con ese nombre.",
+  chatNotAllowed: "Twitch no te deja leer ese chat.",
+  chatBanned: "Te banearon en ese chat.",
+  twitchLimit: "Twitch pidió esperar un momento. Inténtalo en un rato.",
 };
 
 export type Message = keyof typeof es;
@@ -35,12 +59,26 @@ const en: Record<Message, string> = {
   loginTitle: "Your chat, without the noise",
   loginNote: "Log in with Twitch to read the chat, write, and answer whoever names you.",
   logIn: "Log in with Twitch",
-  logInSoon: "Logging in arrives in stage 1.",
+  loginCodeTitle: "Enter this code on Twitch",
+  loginCodeOpened: "We opened twitch.tv/activate in your browser. Enter the code there and accept the permissions.",
+  loginCodeNotOpened: "Open twitch.tv/activate in your browser, enter the code and accept the permissions.",
+  loginWaiting: "Waiting for Twitch…",
+  reopenLoginPage: "Open the page again",
+  cancel: "Cancel",
+  tryAgain: "Try again",
   logOut: "Log out",
   loggedInAs: "Connected as {login}",
+  channelPrompt: "Which chat do you want to read?",
+  channelNote: "Type the name of the Twitch channel.",
+  channelPlaceholder: "channel name",
+  join: "Join",
+  changeChannel: "Change channel",
+  statusConnecting: "Connecting…",
+  statusLive: "Live",
+  statusReconnecting: "Reconnecting…",
   chatEmptyTitle: "No messages yet",
   chatEmptyNote: "When someone writes in the chat, it shows up here.",
-  writePlaceholder: "Write a message…",
+  writePlaceholder: "Writing arrives in stage 2…",
   send: "Send",
   mentionsTitle: "Mentions",
   mentionsEmpty: "Nobody has named you yet.",
@@ -52,6 +90,16 @@ const en: Record<Message, string> = {
   workerUnavailable: "Something failed inside the app. Try again.",
   notAWebPage: "That address is not a secure web page.",
   browserUnavailable: "Could not open the browser.",
+  twitchUnavailable: "Could not reach Twitch. Check your internet.",
+  twitchRefused: "Twitch refused the request.",
+  loginExpired: "The code expired. Ask for a new one.",
+  loginDenied: "You did not accept the permissions on Twitch.",
+  sessionExpired: "Your session expired. Log in again.",
+  notLoggedIn: "Log in first.",
+  channelNotFound: "There is no channel with that name.",
+  chatNotAllowed: "Twitch does not let you read that chat.",
+  chatBanned: "You were banned from that chat.",
+  twitchLimit: "Twitch asked to wait a moment. Try again shortly.",
 };
 
 export type Language = "es" | "en";
@@ -72,4 +120,9 @@ export function t(key: Message, values: Record<string, string> = {}): string {
 /** True when `key` names a message, for codes that arrive from Rust as plain strings. */
 export function isMessage(key: unknown): key is Message {
   return typeof key === "string" && key in es;
+}
+
+/** The sentence for a refusal from the app, whatever shape it came in. */
+export function refusal(code: unknown): string {
+  return isMessage(code) ? t(code) : t("workerUnavailable");
 }

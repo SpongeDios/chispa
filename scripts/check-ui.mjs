@@ -1,6 +1,6 @@
 // Refuses a piece of the interface built by hand outside the component library (src/ui/ui.ts).
-// A view composes `actionButton`, `textField`, `statusLabel`, `emptyState`, `glassPanel`, `chatLine` and
-// `countBadge`; it never writes their classes on an element of its own, and never toggles `.hidden` directly
+// A view composes `actionButton`, `textField`, `statusLabel`, `emptyState`, `glassPanel`, `codeDisplay`, `chatLine`
+// and `countBadge`; it never writes their classes on an element of its own, and never toggles `.hidden` directly
 // (use `show` from src/ui/dom.ts). A piece that is missing is added to src/ui/ui.ts first.
 // Adapted from lazy-worker (MIT, see THIRD_PARTY_NOTICES.md).
 import { readdirSync, readFileSync } from "node:fs";
@@ -14,7 +14,8 @@ const OWNERS = new Set(["ui/ui.ts", "ui/dom.ts"]);
 /** The classes that only a builder of src/ui/ui.ts writes. */
 const OWNED = [
   "button", "button-primary", "button-quiet", "field", "status", "status-live", "status-warning", "empty-state", "empty-title",
-  "empty-note", "glass", "chat-line", "chat-line-mention", "chat-author", "chat-text", "count-badge",
+  "empty-note", "glass", "chat-line", "chat-line-mention", "chat-author", "chat-text", "chat-text-action", "badge", "emote",
+  "mention", "code-display", "count-badge",
 ];
 
 const sources = (dir = src, base = "") => readdirSync(dir, { withFileTypes: true }).flatMap(entry =>

@@ -1,0 +1,221 @@
+//! One chat message as the webview draws it: the author, the badges, and the message in parts (text, emotes and
+//! mentions). Every address in it points to Twitch's CDN, built here from ids that were checked.
+
+use super::helix::Badges;
+use serde::{Deserialize, Serialize};
+
+/// The `channel.chat.message` event, with only the fields Chispa uses.
+/// https://dev.twitch.tv/docs/eventsub/reference/chat/
+#[derive(Debug, Deserialize)]
+pub struct ChatEvent {
+    pub message_id: String,
+    pub chatter_user_login: String,
+    pub chatter_user_name: String,
+    #[serde(default)]
+    pub color: String,
+    #[serde(default)]
+    pub badges: Vec<BadgeRef>,
+    pub message: Message,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct BadgeRef {
+    pub set_id: String,
+    pub id: String,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct Message {
+    pub text: String,
+    #[serde(default)]
+    pub fragments: Vec<Fragment>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct Fragment {
+    #[serde(rename = "type")]
+    pub kind: String,
+    pub text: String,
+    pub emote: Option<EmoteRef>,
+    pub mention: Option<MentionRef>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct EmoteRef {
+    pub id: String,
+    #[serde(default)]
+    pub format: Vec<String>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct MentionRef {
+    pub user_login: String,
+}
+
+/// What the webview receives.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ChatLine {
+    pub id: String,
+    pub login: String,
+    pub display_name: String,
+    /// `#rrggbb`, or empty when the person never chose one.
+    pub color: String,
+    pub badges: Vec<BadgeView>,
+    pub parts: Vec<Part>,
+    /// A `/me` message.
+    pub action: bool,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct BadgeView {
+    pub title: String,
+    pub url: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum Part {
+    Text { text: String },
+    Emote { text: String, url: String },
+    Mention { text: String, login: String },
+}
+
+/// The picture of a Twitch emote, animated when it has an animated form. None for an id that is not plain.
+/// Template: https://static-cdn.jtvnw.net/emoticons/v2/{id}/{format}/{theme_mode}/{scale}
+pub fn emote_url(id: &str, formats: &[String]) -> Option<String> {
+    let plain = !id.is_empty() && id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-');
+    plain.then(|| {
+        let format = if formats.iter().any(|f| f == "animated") { "animated" } else { "static" };
+        format!("https://static-cdn.jtvnw.net/emoticons/v2/{id}/{format}/dark/2.0")
+    })
+}
+
+/// A color the page can use as is: `#` and six hexadecimal digits, or nothing.
+fn safe_color(color: &str) -> String {
+    let ok = color.len() == 7 && color.starts_with('#') && color[1..].bytes().all(|b| b.is_ascii_hexdigit());
+    if ok { color.to_owned() } else { String::new() }
+}
+
+/// The markers of a `/me` message: `\u{1}ACTION ` before the text and `\u{1}` after it.
+const ACTION_START: &str = "\u{1}ACTION ";
+
+impl ChatLine {
+    pub fn from_event(event: ChatEvent, badges: &Badges) -> Self {
+        let action = event.message.text.starts_with(ACTION_START);
+        let mut parts: Vec<Part> = if event.message.fragments.is_empty() {
+            vec![Part::Text { text: event.message.text }]
+        } else {
+            event.message.fragments.into_iter().map(part).collect()
+        };
+        if action {
+            strip_action(&mut parts);
+        }
+        Self {
+            id: event.message_id,
+            login: event.chatter_user_login,
+            display_name: event.chatter_user_name,
+            color: safe_color(&event.color),
+            badges: event
+                .badges
+                .iter()
+                .filter_map(|badge| badges.get(&badge.set_id, &badge.id))
+                .map(|badge| BadgeView { title: badge.title.clone(), url: badge.url.clone() })
+                .collect(),
+            parts,
+            action,
+        }
+    }
+}
+
+fn part(fragment: Fragment) -> Part {
+    match (fragment.kind.as_str(), fragment.emote, fragment.mention) {
+        ("emote", Some(emote), _) => match emote_url(&emote.id, &emote.format) {
+            Some(url) => Part::Emote { text: fragment.text, url },
+            None => Part::Text { text: fragment.text },
+        },
+        ("mention", _, Some(mention)) => Part::Mention { text: fragment.text, login: mention.user_login },
+        // Text, cheermotes and anything newer read as text.
+        _ => Part::Text { text: fragment.text },
+    }
+}
+
+fn strip_action(parts: &mut [Part]) {
+    if let Some(Part::Text { text }) = parts.first_mut() {
+        *text = text.trim_start_matches(ACTION_START).to_owned();
+    }
+    if let Some(Part::Text { text }) = parts.last_mut() {
+        *text = text.trim_end_matches('\u{1}').to_owned();
+    }
+}
+
+#[cfg(test)]
+pub(crate) mod tests {
+    use super::*;
+
+    /// A `channel.chat.message` event built from the fields of Twitch's reference, with an emote and a mention.
+    /// Replace it with a captured real event once stage 1 runs against Twitch.
+    pub(crate) const EVENT: &str = r##"{
+        "broadcaster_user_id": "1971641", "broadcaster_user_login": "streamer", "broadcaster_user_name": "streamer",
+        "chatter_user_id": "4145994", "chatter_user_login": "viewer32", "chatter_user_name": "viewer32",
+        "message_id": "cc106a89-1814-919d-454c-f4f2f970aae7",
+        "message": { "text": "Hola Kappa @chispa_fan", "fragments": [
+            { "type": "text", "text": "Hola ", "cheermote": null, "emote": null, "mention": null },
+            { "type": "emote", "text": "Kappa", "cheermote": null,
+              "emote": { "id": "25", "emote_set_id": "0", "owner_id": "0", "format": ["static"] }, "mention": null },
+            { "type": "text", "text": " ", "cheermote": null, "emote": null, "mention": null },
+            { "type": "mention", "text": "@chispa_fan", "cheermote": null, "emote": null,
+              "mention": { "user_id": "1", "user_name": "Chispa_Fan", "user_login": "chispa_fan" } }
+        ] },
+        "color": "#00FF7F",
+        "badges": [ { "set_id": "vip", "id": "1", "info": "" }, { "set_id": "unknown", "id": "9", "info": "" } ],
+        "message_type": "text", "cheer": null, "reply": null, "channel_points_custom_reward_id": null,
+        "source_broadcaster_user_id": null, "source_broadcaster_user_login": null, "source_broadcaster_user_name": null,
+        "source_message_id": null, "source_badges": null
+    }"##;
+
+    fn badges() -> Badges {
+        let mut badges = Badges::default();
+        badges
+            .add(r#"{"data":[{"set_id":"vip","versions":[{"id":"1","title":"VIP","image_url_2x":"https://static-cdn.jtvnw.net/badges/v1/vip/2"}]}]}"#)
+            .unwrap();
+        badges
+    }
+
+    #[test]
+    fn an_event_becomes_a_line_in_parts() {
+        let line = ChatLine::from_event(serde_json::from_str(EVENT).unwrap(), &badges());
+        assert_eq!(line.display_name, "viewer32");
+        assert_eq!(line.color, "#00FF7F");
+        assert_eq!(line.badges, vec![BadgeView { title: "VIP".into(), url: "https://static-cdn.jtvnw.net/badges/v1/vip/2".into() }]);
+        assert_eq!(line.parts.len(), 4);
+        assert_eq!(line.parts[1], Part::Emote { text: "Kappa".into(), url: "https://static-cdn.jtvnw.net/emoticons/v2/25/static/dark/2.0".into() });
+        assert_eq!(line.parts[3], Part::Mention { text: "@chispa_fan".into(), login: "chispa_fan".into() });
+        assert!(!line.action);
+    }
+
+    #[test]
+    fn an_animated_emote_moves() {
+        assert_eq!(
+            emote_url("emotesv2_abc", &["animated".into(), "static".into()]).unwrap(),
+            "https://static-cdn.jtvnw.net/emoticons/v2/emotesv2_abc/animated/dark/2.0"
+        );
+        assert_eq!(emote_url("../evil", &[]), None);
+    }
+
+    #[test]
+    fn a_me_message_loses_its_markers() {
+        let event = r#"{"message_id":"1","chatter_user_login":"a","chatter_user_name":"A","color":"",
+            "message":{"text":"\u0001ACTION baila\u0001","fragments":[{"type":"text","text":"\u0001ACTION baila\u0001"}]}}"#;
+        let line = ChatLine::from_event(serde_json::from_str(event).unwrap(), &Badges::default());
+        assert!(line.action);
+        assert_eq!(line.parts, vec![Part::Text { text: "baila".into() }]);
+    }
+
+    #[test]
+    fn a_color_that_is_not_a_color_is_dropped() {
+        assert_eq!(safe_color("#a1B2c3"), "#a1B2c3");
+        assert_eq!(safe_color("red;background:url(x)"), "");
+        assert_eq!(safe_color(""), "");
+    }
+}

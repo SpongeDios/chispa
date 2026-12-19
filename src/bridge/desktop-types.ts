@@ -1,9 +1,14 @@
-/** The shapes that cross the bridge, as `src-tauri/src/dispatch.rs` writes them. */
+/** The shapes that cross the bridge, as `src-tauri/src/dispatch.rs` and `service.rs` write them. */
 
 export type Request =
   | { kind: "appInfo" }
   | { kind: "session" }
-  | { kind: "logOut" };
+  | { kind: "logIn" }
+  | { kind: "reopenLoginPage" }
+  | { kind: "cancelLogIn" }
+  | { kind: "logOut" }
+  | { kind: "join"; channel: string }
+  | { kind: "leave" };
 
 export type Capabilities = { secrets: boolean; webPage: boolean };
 
@@ -11,12 +16,33 @@ export type AppInfo = { version: string; capabilities: Capabilities };
 
 export type Session = { state: "loggedOut" } | { state: "loggedIn"; login: string };
 
-/** One line of chat as the view draws it. Stage 1 fills it from EventSub. */
-export type ChatMessage = {
+/** The code the person enters at twitch.tv/activate. */
+export type LoginCode = { userCode: string; verificationUri: string; expiresIn: number; opened: boolean };
+
+export type Channel = { login: string; displayName: string };
+
+export type Badge = { title: string; url: string };
+
+export type Part =
+  | { kind: "text"; text: string }
+  | { kind: "emote"; text: string; url: string }
+  | { kind: "mention"; text: string; login: string };
+
+/** One line of chat. Every address in it points to Twitch's CDN. */
+export type ChatLine = {
   id: string;
   login: string;
   displayName: string;
   /** `#rrggbb`, or empty when the person never chose one. */
   color: string;
-  text: string;
+  badges: Badge[];
+  parts: Part[];
+  /** A `/me` message. */
+  action: boolean;
 };
+
+export type ChatStatus = "connecting" | "live" | "reconnecting" | "failed";
+
+export type ChatUpdate =
+  | { kind: "status"; status: ChatStatus; code: string | null }
+  | { kind: "line"; line: ChatLine };

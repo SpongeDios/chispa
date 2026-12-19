@@ -10,7 +10,8 @@ Hace pocas cosas y bien:
 - Escribe en el chat y responde a los mensajes.
 - Junta tus menciones en un panel para responderlas con un clic.
 
-Estado: estructura lista; el login llega en la etapa 1. Ver [PLAN.md](PLAN.md).
+Estado: etapa 1. Inicia sesión con Twitch y lee el chat de un canal con insignias y emotes de Twitch; escribir llega en
+la etapa 2. Ver [PLAN.md](PLAN.md).
 
 ## Correr
 
@@ -20,7 +21,7 @@ npm run tauri -- dev
 ```
 
 Solo la interfaz, en el navegador y con datos de muestra: `npm run dev` y abre
-`http://127.0.0.1:1420/?login=tu_nombre&sample`.
+`http://127.0.0.1:1420/?login=tu_nombre&sample` (el chat), o `?code` (la pantalla del código de login).
 
 ## Documentación
 

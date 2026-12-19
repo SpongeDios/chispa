@@ -9,10 +9,20 @@ use serde::Deserialize;
 pub enum Request {
     /// The version of the app and what this system can do.
     AppInfo,
-    /// Whether the person is logged in, and as whom.
+    /// Whether the person is logged in, and as whom. Checks the session with Twitch.
     Session,
+    /// Starts a login with a code that the person enters at twitch.tv/activate.
+    LogIn,
+    /// Opens the page of the waiting login again.
+    ReopenLoginPage,
+    /// Stops waiting for the login.
+    CancelLogIn,
     /// Forgets the session on this device.
     LogOut,
+    /// Follows the chat of a channel.
+    Join { channel: String },
+    /// Stops following the chat.
+    Leave,
 }
 
 impl Request {
@@ -21,7 +31,12 @@ impl Request {
         match self {
             Self::AppInfo => Access::Read,
             Self::Session => Access::Read,
+            Self::LogIn => Access::Account,
+            Self::ReopenLoginPage => Access::Account,
+            Self::CancelLogIn => Access::Account,
             Self::LogOut => Access::Account,
+            Self::Join { .. } => Access::Account,
+            Self::Leave => Access::Account,
         }
     }
 
@@ -32,7 +47,12 @@ impl Request {
         match self {
             Self::AppInfo => true,
             Self::Session => true,
+            Self::LogIn => false,
+            Self::ReopenLoginPage => false,
+            Self::CancelLogIn => false,
             Self::LogOut => false,
+            Self::Join { .. } => false,
+            Self::Leave => false,
         }
     }
 }

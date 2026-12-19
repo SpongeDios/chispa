@@ -1,0 +1,196 @@
+//! The pieces that keep running: the login that waits for the person, the chat that streams, and the hourly check of
+//! the session. They tell the webview what happens through events:
+//!
+//! - `session`: the session changed; the webview asks for it again.
+//! - `login`: the login ended without a session (`{ code }`).
+//! - `chat`: a status or a line of the chat (`eventsub::Update`).
+
+use crate::platform::{Code, SecretStore, System};
+use crate::session::{self, Stored};
+use crate::twitch::{self, auth, eventsub, helix};
+use serde::Serialize;
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+use tauri::async_runtime::JoinHandle;
+use tauri::{AppHandle, Emitter, Manager};
+
+/// The state of the running pieces, kept by Tauri.
+pub struct Service {
+    pub http: reqwest::Client,
+    login: Mutex<Option<Waiting>>,
+    chat: Mutex<Option<JoinHandle<()>>>,
+}
+
+/// A login that waits for the person to enter the code.
+struct Waiting {
+    task: JoinHandle<()>,
+    verification_uri: String,
+}
+
+/// What the webview shows while it waits.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LoginCode {
+    pub user_code: String,
+    pub verification_uri: String,
+    pub expires_in: u64,
+    /// False when the browser did not open, so the webview says to open the page by hand.
+    pub opened: bool,
+}
+
+/// The chat the person follows.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Channel {
+    pub login: String,
+    pub display_name: String,
+}
+
+#[derive(Clone, Serialize)]
+struct LoginEnded {
+    code: Code,
+}
+
+impl Service {
+    pub fn new() -> Self {
+        Self { http: twitch::http(), login: Mutex::new(None), chat: Mutex::new(None) }
+    }
+
+    /// Starts a login: asks Twitch for a code, opens the page to enter it, and waits for the person in the background.
+    pub async fn log_in(&self, app: &AppHandle) -> Result<LoginCode, Code> {
+        self.cancel_login();
+        let start = auth::start(&self.http).await?;
+        let system = app.state::<System>();
+        let opened = system.web_page.open(&start.verification_uri).is_ok();
+        let code = LoginCode {
+            user_code: start.user_code.clone(),
+            verification_uri: start.verification_uri.clone(),
+            expires_in: start.expires_in,
+            opened,
+        };
+        let task = tauri::async_runtime::spawn(wait_for_login(app.clone(), start));
+        *self.login.lock().map_err(|_| "workerUnavailable")? = Some(Waiting { task, verification_uri: code.verification_uri.clone() });
+        Ok(code)
+    }
+
+    /// Opens the page of the waiting login again.
+    pub fn reopen_login_page(&self, system: &System) -> Result<(), Code> {
+        let uri = self.login.lock().map_err(|_| "workerUnavailable")?.as_ref().map(|waiting| waiting.verification_uri.clone());
+        match uri {
+            Some(uri) => system.web_page.open(&uri),
+            None => Err(twitch::LOGIN_EXPIRED),
+        }
+    }
+
+    pub fn cancel_login(&self) {
+        if let Some(waiting) = self.login.lock().ok().and_then(|mut login| login.take()) {
+            waiting.task.abort();
+        }
+    }
+
+    /// Follows the chat of `name`, replacing any chat followed before.
+    pub async fn join(&self, app: &AppHandle, name: &str) -> Result<Channel, Code> {
+        let name = name.trim().trim_start_matches('#').to_ascii_lowercase();
+        if !twitch::is_channel_name(&name) {
+            return Err(twitch::CHANNEL_NOT_FOUND);
+        }
+        let system = app.state::<System>();
+        let reader = session::reader(system.secrets.as_ref(), &self.http).await?;
+        let channel = helix::user_by_login(&self.http, &reader.access_token, &name).await?;
+        let badges = helix::badges(&self.http, &reader.access_token, &channel.id).await?;
+        self.leave();
+        let (app, http, broadcaster_id) = (app.clone(), self.http.clone(), channel.id.clone());
+        let readers = SessionReaders { secrets: system.secrets.clone(), http: http.clone() };
+        let task = tauri::async_runtime::spawn(async move {
+            let send = |update: eventsub::Update| {
+                let _ = app.emit("chat", update);
+            };
+            eventsub::follow(&http, &broadcaster_id, &badges, &readers, send).await;
+        });
+        *self.chat.lock().map_err(|_| "workerUnavailable")? = Some(task);
+        Ok(Channel { login: channel.login, display_name: channel.display_name })
+    }
+
+    pub fn leave(&self) {
+        if let Some(task) = self.chat.lock().ok().and_then(|mut chat| chat.take()) {
+            task.abort();
+        }
+    }
+
+    /// Stops everything that runs for the session, as the person logs out.
+    pub fn stop(&self) {
+        self.cancel_login();
+        self.leave();
+    }
+}
+
+/// The session of this device as the token source of the chat stream.
+struct SessionReaders {
+    secrets: Arc<dyn SecretStore>,
+    http: reqwest::Client,
+}
+
+impl eventsub::Readers for SessionReaders {
+    fn reader(&self) -> impl Future<Output = Result<eventsub::Reader, Code>> + Send {
+        session::reader(self.secrets.as_ref(), &self.http)
+    }
+}
+
+async fn wait_for_login(app: AppHandle, start: auth::DeviceStart) {
+    let service = app.state::<Service>();
+    let mut interval = start.interval.max(1);
+    let deadline = tokio::time::Instant::now() + Duration::from_secs(start.expires_in);
+    let ended = loop {
+        tokio::time::sleep(Duration::from_secs(interval)).await;
+        if tokio::time::Instant::now() >= deadline {
+            break Err(twitch::LOGIN_EXPIRED);
+        }
+        match auth::poll(&service.http, &start.device_code).await {
+            Ok(auth::Poll::Pending) | Err(twitch::UNAVAILABLE) => {}
+            Ok(auth::Poll::SlowDown) => interval += 5,
+            Ok(auth::Poll::Granted(tokens)) => break keep(&app, &service.http, &tokens).await,
+            Ok(auth::Poll::Ended(code)) | Err(code) => break Err(code),
+        }
+    };
+    if let Ok(mut login) = service.login.lock() {
+        login.take();
+    }
+    match ended {
+        Ok(()) => {
+            let _ = app.emit("session", ());
+        }
+        Err(code) => {
+            let _ = app.emit("login", LoginEnded { code });
+        }
+    }
+}
+
+/// Saves a granted login with whom it belongs to.
+async fn keep(app: &AppHandle, http: &reqwest::Client, tokens: &auth::Tokens) -> Result<(), Code> {
+    let who = match auth::validate(http, &tokens.access_token).await? {
+        auth::Validity::Valid(who) => who,
+        auth::Validity::Invalid => return Err(twitch::REFUSED),
+    };
+    let stored = Stored {
+        login: who.login,
+        user_id: who.user_id,
+        access_token: tokens.access_token.clone(),
+        refresh_token: tokens.refresh_token.clone(),
+    };
+    session::save(app.state::<System>().secrets.as_ref(), &stored)
+}
+
+/// Twitch asks every app that keeps a session to validate it each hour. A session that ended tells the webview.
+pub fn check_every_hour(app: AppHandle) {
+    tauri::async_runtime::spawn(async move {
+        loop {
+            tokio::time::sleep(Duration::from_secs(60 * 60)).await;
+            let (system, service) = (app.state::<System>(), app.state::<Service>());
+            let had_session = matches!(session::stored(system.secrets.as_ref()), Ok(Some(_)));
+            if had_session && matches!(session::check(system.secrets.as_ref(), &service.http).await, Ok(None)) {
+                service.stop();
+                let _ = app.emit("session", ());
+            }
+        }
+    });
+}

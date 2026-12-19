@@ -1,3 +1,10 @@
 .chat { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+.chat-header { display: flex; align-items: center; gap: 10px; padding: 10px 10px 8px 16px; border-bottom: 1px solid var(--hairline); }
+.chat-channel { margin: 0; font: 600 15px var(--font-display); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chat-header .button { margin-left: auto; padding: 6px 12px; font-size: 12px; white-space: nowrap; }
 .chat-lines { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; padding: 10px 8px; }
 .chat-write { display: flex; gap: 8px; padding: 10px; border-top: 1px solid var(--hairline); }
+.chat-choose { margin: auto; width: min(100%, 320px); padding: 24px; display: flex; flex-direction: column; gap: 10px; text-align: center; }
+.chat-choose-title { margin: 0; font: 600 18px var(--font-display); }
+.chat-choose-note { margin: 0; color: var(--secondary); }
+.chat-choose-row { display: flex; gap: 8px; margin-top: 6px; }

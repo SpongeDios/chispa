@@ -87,6 +87,25 @@ html, body {
   overflow-wrap: anywhere;
 }
 .chat-author { font-weight: 600; margin-right: 6px; color: var(--secondary); }
+.chat-text-action { font-style: italic; color: var(--secondary); }
+.badge { width: 18px; height: 18px; margin-right: 4px; vertical-align: -4px; border-radius: 4px; }
+.emote { height: 28px; width: auto; margin: -4px 1px; vertical-align: middle; }
+.mention { font-weight: 600; color: var(--text); }
+.chat-line-mention .mention { color: var(--accent); }
+
+/* The login code */
+.code-display {
+  display: block;
+  padding: 14px 22px;
+  border-radius: var(--radius);
+  background: var(--glass-strong);
+  border: 1px solid var(--accent-soft);
+  box-shadow: var(--accent-glow);
+  color: var(--accent);
+  font: 600 30px/1 "Cascadia Mono", "Consolas", ui-monospace, monospace;
+  letter-spacing: .18em;
+  user-select: all;
+}
 .chat-line-mention {
   background: var(--accent-soft);
   box-shadow: inset 2px 0 0 var(--accent);

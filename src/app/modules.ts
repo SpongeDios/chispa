@@ -4,8 +4,11 @@
  */
 import type { Session } from "../bridge/desktop";
 
-/** What a feature gets when it mounts: the session, and a way to ask the frame to read the session again. */
-export type Context = { session: Session; refresh: () => void };
+/**
+ * What a feature gets when it mounts: the session, a way to ask the frame to read the session again, and `onUnmount`
+ * to stop what it started (a listener, a timer) when the frame replaces it.
+ */
+export type Context = { session: Session; refresh: () => void; onUnmount: (stop: () => void) => void };
 
 export type Feature = {
   id: "login" | "chat" | "mentions";

@@ -1,15 +1,29 @@
-/** The one door from the interface to the app. Features call `desktop`, never `invoke`. */
-import type { AppInfo, ChatMessage, Session } from "./desktop-types";
-import { call, native } from "./native/call";
+/** The one door from the interface to the app. Features call `desktop`, never `invoke` or `listen`. */
+import type { AppInfo, Channel, ChatUpdate, LoginCode, Session } from "./desktop-types";
+import { call, hear, native } from "./native/call";
 import * as preview from "./preview";
 
 export * from "./desktop-types";
+
+const never = (): (() => void) => () => {};
 
 export const desktop = {
   native,
   appInfo: (): Promise<AppInfo> => (native ? call({ kind: "appInfo" }) : Promise.resolve(preview.appInfo)),
   session: (): Promise<Session> => (native ? call({ kind: "session" }) : Promise.resolve(preview.session())),
+  logIn: (): Promise<LoginCode> => (native ? call({ kind: "logIn" }) : Promise.resolve(preview.loginCode)),
+  reopenLoginPage: (): Promise<void> => (native ? call({ kind: "reopenLoginPage" }) : Promise.resolve()),
+  cancelLogIn: (): Promise<void> => (native ? call({ kind: "cancelLogIn" }) : Promise.resolve()),
   logOut: (): Promise<void> => (native ? call({ kind: "logOut" }) : Promise.resolve()),
-  /** The messages a preview shows. The app streams real ones from stage 1. */
-  sampleMessages: (): ChatMessage[] => (native ? [] : preview.sampleMessages),
+  join: (channel: string): Promise<Channel> => (native ? call({ kind: "join", channel }) : Promise.resolve(preview.join(channel))),
+  leave: (): Promise<void> => (native ? call({ kind: "leave" }) : Promise.resolve()),
+  /** The session changed: ask for it again. */
+  onSession: (handle: () => void): (() => void) => (native ? hear("session", handle) : never()),
+  /** The login ended without a session; `code` says why. */
+  onLoginEnded: (handle: (code: string) => void): (() => void) =>
+    native ? hear<{ code: string }>("login", ended => handle(ended.code)) : never(),
+  /** Every status and line of the chat being followed. */
+  onChat: (handle: (update: ChatUpdate) => void): (() => void) => (native ? hear("chat", handle) : preview.hearChat(handle)),
+  /** The login screen of a preview opens on its code. */
+  previewStartsOnCode: !native && preview.startsOnCode,
 };
