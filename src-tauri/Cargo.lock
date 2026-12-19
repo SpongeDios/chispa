@@ -316,6 +316,8 @@ dependencies = [
  "tauri-build",
  "tokio",
  "tokio-tungstenite",
+ "webview2-com",
+ "windows-core",
  "zeroize",
 ]
 

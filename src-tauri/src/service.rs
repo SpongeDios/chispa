@@ -6,6 +6,7 @@
 //! - `chat`: a status or a line of the chat (`eventsub::Update`).
 
 use crate::platform::{Code, SecretStore, System};
+use crate::recovery::Log;
 use crate::session::{self, Stored};
 use crate::twitch::{self, auth, eventsub, helix};
 use serde::Serialize;
@@ -103,6 +104,9 @@ impl Service {
         let readers = SessionReaders { secrets: system.secrets.clone(), http: http.clone() };
         let task = tauri::async_runtime::spawn(async move {
             let send = |update: eventsub::Update| {
+                if let (eventsub::Update::Status { status: eventsub::Status::Failed, code }, Some(log)) = (&update, app.try_state::<Arc<Log>>()) {
+                    log.record(&format!("chat ended: {}", code.unwrap_or("no code")));
+                }
                 let _ = app.emit("chat", update);
             };
             eventsub::follow(&http, &broadcaster_id, &badges, &readers, send).await;

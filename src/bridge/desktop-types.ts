@@ -10,7 +10,7 @@ export type Request =
   | { kind: "join"; channel: string }
   | { kind: "leave" };
 
-export type Capabilities = { secrets: boolean; webPage: boolean };
+export type Capabilities = { secrets: boolean; webPage: boolean; viewWatch: boolean };
 
 export type AppInfo = { version: string; capabilities: Capabilities };
 

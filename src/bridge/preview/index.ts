@@ -9,7 +9,7 @@ import type { AppInfo, Channel, ChatLine, ChatUpdate, LoginCode, Session } from 
 const query = new URLSearchParams(typeof location === "undefined" ? "" : location.search);
 const me = query.get("login") ?? "tu_nombre";
 
-export const appInfo: AppInfo = { version: "preview", capabilities: { secrets: false, webPage: false } };
+export const appInfo: AppInfo = { version: "preview", capabilities: { secrets: false, webPage: false, viewWatch: false } };
 
 export function session(): Session {
   return query.has("login") ? { state: "loggedIn", login: me } : { state: "loggedOut" };

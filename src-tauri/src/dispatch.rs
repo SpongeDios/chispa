@@ -112,6 +112,6 @@ mod tests {
     async fn app_info_carries_the_version_and_capabilities() {
         let answer = run(&fake::system(), &http(), Request::AppInfo).await.unwrap();
         assert_eq!(answer["version"], env!("CARGO_PKG_VERSION"));
-        assert_eq!(answer["capabilities"], json!({ "secrets": true, "webPage": true }));
+        assert_eq!(answer["capabilities"], json!({ "secrets": true, "webPage": true, "viewWatch": true }));
     }
 }

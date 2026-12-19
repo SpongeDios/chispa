@@ -24,7 +24,11 @@ futures-util = { version = "0.3", default-features = false, features = ["std"] }
 [dev-dependencies]
 tokio = { version = "1", default-features = false, features = ["macros", "rt"] }
 
-# The Windows adapters of `platform/windows/`: the Credential Manager for the Twitch token, and the default browser.
+# The Windows adapters of `platform/windows/`: the Credential Manager for the Twitch token, the default browser, and
+# the watch over the engine of the window.
 [target.'cfg(windows)'.dependencies]
 keyring = { version = "3", features = ["windows-native"] }
 open = "5"
+# Hears when a process of WebView2 stops (`platform/windows/view_watch.rs`). The same versions Tauri already builds.
+webview2-com = "0.39"
+windows-core = "0.62"

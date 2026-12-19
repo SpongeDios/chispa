@@ -1,7 +1,7 @@
 //! One test fake per trait, so a test never touches the Credential Manager or the browser of the person who runs it.
 
 use super::web_page::{is_web_page, NOT_A_WEB_PAGE};
-use super::{Capabilities, Code, Secret, SecretName, SecretStore, System, WebPage};
+use super::{Capabilities, Code, OnStop, Secret, SecretName, SecretStore, System, ViewWatch, WebPage};
 use std::{
     collections::HashMap,
     sync::{Arc, Mutex},
@@ -45,11 +45,21 @@ impl WebPage for Browser {
     }
 }
 
+/// A watch that never hears a stop: a test cannot build a real window.
+pub struct Watch;
+
+impl ViewWatch for Watch {
+    fn watch(&self, _: &tauri::WebviewWindow, _: OnStop) -> Result<(), Code> {
+        Ok(())
+    }
+}
+
 /// A system where everything works, in memory.
 pub fn system() -> System {
     System {
         secrets: Arc::new(Secrets::default()),
         web_page: Arc::new(Browser::default()),
-        capabilities: Capabilities { secrets: true, web_page: true },
+        view_watch: Arc::new(Watch),
+        capabilities: Capabilities { secrets: true, web_page: true, view_watch: true },
     }
 }

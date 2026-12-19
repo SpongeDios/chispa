@@ -1,6 +1,6 @@
 //! The answers of a system without adapters: nothing is stored and nothing opens.
 
-use super::{Capabilities, Code, Secret, SecretName, SecretStore, System, WebPage, UNSUPPORTED};
+use super::{Capabilities, Code, OnStop, Secret, SecretName, SecretStore, System, ViewWatch, WebPage, UNSUPPORTED};
 use std::sync::Arc;
 
 pub struct Nothing;
@@ -25,6 +25,12 @@ impl WebPage for Nothing {
     }
 }
 
+impl ViewWatch for Nothing {
+    fn watch(&self, _: &tauri::WebviewWindow, _: OnStop) -> Result<(), Code> {
+        Err(UNSUPPORTED)
+    }
+}
+
 pub fn system() -> System {
-    System { secrets: Arc::new(Nothing), web_page: Arc::new(Nothing), capabilities: Capabilities::none() }
+    System { secrets: Arc::new(Nothing), web_page: Arc::new(Nothing), view_watch: Arc::new(Nothing), capabilities: Capabilities::none() }
 }

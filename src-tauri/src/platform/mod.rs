@@ -10,6 +10,7 @@
 //! takes the field it needs, never the whole `System`.
 
 mod secrets;
+mod view_watch;
 mod web_page;
 
 #[cfg(test)]
@@ -25,6 +26,7 @@ use windows as imp;
 use unsupported as imp;
 
 pub use secrets::{Secret, SecretName, SecretStore};
+pub use view_watch::{OnStop, Stopped, ViewStopped, ViewWatch};
 pub use web_page::WebPage;
 
 use serde::Serialize;
@@ -43,6 +45,7 @@ pub const UNSUPPORTED: Code = "unsupported";
 pub struct Capabilities {
     pub secrets: bool,
     pub web_page: bool,
+    pub view_watch: bool,
 }
 
 impl Capabilities {
@@ -58,6 +61,7 @@ impl Capabilities {
 pub struct System {
     pub secrets: Arc<dyn SecretStore>,
     pub web_page: Arc<dyn WebPage>,
+    pub view_watch: Arc<dyn ViewWatch>,
     pub capabilities: Capabilities,
 }
 
