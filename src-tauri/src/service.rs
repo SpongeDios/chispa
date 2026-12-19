@@ -23,6 +23,8 @@ pub struct Service {
     pub http: reqwest::Client,
     login: Mutex<Option<Waiting>>,
     chat: Mutex<Option<JoinHandle<()>>>,
+    /// The Twitch id of the channel being read, where messages are sent.
+    channel_id: Mutex<Option<String>>,
     /// The global emotes of 7TV, BetterTTV and FrankerFaceZ, read once per run.
     global_emotes: Mutex<Option<Emotes>>,
 }
@@ -59,7 +61,7 @@ struct LoginEnded {
 
 impl Service {
     pub fn new() -> Self {
-        Self { http: twitch::http(), login: Mutex::new(None), chat: Mutex::new(None), global_emotes: Mutex::new(None) }
+        Self { http: twitch::http(), login: Mutex::new(None), chat: Mutex::new(None), channel_id: Mutex::new(None), global_emotes: Mutex::new(None) }
     }
 
     /// Starts a login: asks Twitch for a code, opens the page to enter it, and waits for the person in the background.
@@ -119,7 +121,31 @@ impl Service {
             eventsub::follow(&http, &broadcaster_id, &pictures, &readers, send).await;
         });
         *self.chat.lock().map_err(|_| "workerUnavailable")? = Some(task);
+        *self.channel_id.lock().map_err(|_| "workerUnavailable")? = Some(channel.id);
         Ok(Channel { login: channel.login, display_name: channel.display_name })
+    }
+
+    /// Writes `text` in the chat being read, as an answer to the message `reply_to` when there is one. The saved token
+    /// goes first; if Twitch says it ran out, the session is renewed and the message goes once more.
+    pub async fn send(&self, app: &AppHandle, text: &str, reply_to: Option<&str>) -> Result<(), Code> {
+        let text = text.trim();
+        if text.is_empty() || text.chars().count() > twitch::MESSAGE_LIMIT {
+            return Err(twitch::MESSAGE_TOO_LONG);
+        }
+        if reply_to.is_some_and(|id| id.is_empty() || !id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')) {
+            return Err("badRequest");
+        }
+        let broadcaster_id = self.channel_id.lock().map_err(|_| "workerUnavailable")?.clone().ok_or(twitch::NOT_IN_CHANNEL)?;
+        let system = app.state::<System>();
+        let stored = session::stored(system.secrets.as_ref())?.ok_or(twitch::NOT_LOGGED_IN)?;
+        let outgoing = |sender_id| helix::Outgoing { broadcaster_id: &broadcaster_id, sender_id, text, reply_to };
+        match helix::send_chat(&self.http, &stored.access_token, &outgoing(&stored.user_id)).await {
+            Err(twitch::SESSION_EXPIRED) => {
+                let reader = session::reader(system.secrets.as_ref(), &self.http).await?;
+                helix::send_chat(&self.http, &reader.access_token, &outgoing(&reader.user_id)).await
+            }
+            sent => sent,
+        }
     }
 
     /// The global emotes, read the first time and kept. A read that brought none is tried again at the next join.
@@ -139,6 +165,9 @@ impl Service {
     pub fn leave(&self) {
         if let Some(task) = self.chat.lock().ok().and_then(|mut chat| chat.take()) {
             task.abort();
+        }
+        if let Ok(mut channel_id) = self.channel_id.lock() {
+            channel_id.take();
         }
     }
 

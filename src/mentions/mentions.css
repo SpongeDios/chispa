@@ -3,3 +3,6 @@
 .mentions-header h2 { margin: 0; font: 600 13px var(--font-display); color: var(--secondary); text-transform: uppercase; letter-spacing: .06em; }
 .mentions-list { overflow-y: auto; padding: 0 8px 8px; }
 .mentions-list .empty-state { padding: 8px; }
+.mentions-list .chat-line { cursor: pointer; transition: background var(--motion-fade) var(--motion-easing); }
+.mentions-list .chat-line:hover { background: var(--glass-strong); }
+.mentions-list .chat-line:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }

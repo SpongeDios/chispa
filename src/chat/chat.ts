@@ -1,10 +1,11 @@
 /**
- * The chat of one channel: which channel, the lines as they arrive, and the box to write (stage 2). The last channel
- * is remembered and joined again at start.
+ * The chat of one channel: which channel, the lines as they arrive, and the box to write and answer. The last
+ * channel is remembered and joined again at start.
  */
 import type { Feature } from "../app/modules";
 import { desktop, type ChatStatus, type ChatUpdate } from "../bridge/desktop";
 import { namesMe } from "../bridge/mentions";
+import { reply, type ReplyTarget } from "../bridge/reply";
 import { h, setText, show } from "../ui/dom";
 import { enter, fadeIn } from "../ui/motion";
 import { actionButton, chatLine, emptyState, glassPanel, setStatus, statusLabel, textField, type Tone } from "../ui/ui";
@@ -16,6 +17,8 @@ const REMEMBERED = "chispa.channel";
 const KEPT = 400;
 /** How close to the bottom still counts as reading the newest line, in pixels. */
 const NEAR_BOTTOM = 48;
+/** The most characters Twitch takes in one message (`twitch::MESSAGE_LIMIT`). */
+const MESSAGE_LIMIT = 500;
 
 const STATUS: Record<ChatStatus, [Message, Tone]> = {
   connecting: ["statusConnecting", "neutral"],
@@ -75,6 +78,8 @@ export const chat: Feature = {
     const choose = (problem?: string, name = ""): void => {
       lines = null;
       status = null;
+      // An answer belongs to the chat it was chosen in.
+      reply.set(null);
       const field = textField({ placeholder: t("channelPlaceholder"), label: t("channelPrompt") });
       field.value = name;
       const join = actionButton({ label: t("join"), kind: "primary", type: "submit" });
@@ -122,16 +127,66 @@ export const chat: Feature = {
           void desktop.leave().finally(() => choose());
         },
       });
-      const field = textField({ placeholder: t("writePlaceholder"), label: t("writePlaceholder"), disabled: true });
-      const send = actionButton({ label: t("send"), kind: "primary", type: "submit", disabled: true });
-      const form = h("form", { class: "chat-write" }, field, send);
-      // Sending arrives in stage 2; until then Enter must not reload the page.
-      form.addEventListener("submit", event => event.preventDefault());
       const title = h("h2", { class: "chat-channel" }, name);
-      panel.replaceChildren(h("header", { class: "chat-header" }, title, status, change), lines, form);
+      panel.replaceChildren(h("header", { class: "chat-header" }, title, status, change), lines, composer());
       fadeIn(panel);
       return title;
     };
+
+    /**
+     * The box to write. Enter sends; while a reply is chosen (a tapped mention) the message answers it, and Escape or
+     * the ✕ drops the reply. A refusal stays under the box until the next try.
+     */
+    const composer = (): HTMLElement => {
+      const field = textField({ placeholder: t("writePlaceholder"), label: t("writePlaceholder"), maxLength: MESSAGE_LIMIT });
+      const send = actionButton({ label: t("send"), kind: "primary", type: "submit" });
+      const replying = statusLabel("");
+      const dropReply = actionButton({ label: "✕", onClick: () => reply.set(null) });
+      dropReply.setAttribute("aria-label", t("cancel"));
+      const replyBar = h("div", { class: "chat-reply" }, replying, dropReply);
+      const problem = statusLabel("", "warning");
+      show(problem, false);
+
+      const showReply = (target: ReplyTarget | null): void => {
+        show(replyBar, target !== null);
+        if (target) {
+          setStatus(replying, t("replyingTo", { name: target.name }), "neutral");
+          field.focus();
+        }
+      };
+      showReply(reply.get());
+      stopHearingReply();
+      stopHearingReply = reply.on(showReply);
+
+      field.addEventListener("keydown", event => {
+        if (event.key === "Escape") reply.set(null);
+      });
+      field.addEventListener("input", () => show(problem, false));
+      const form = h("form", { class: "chat-write" }, replyBar, h("div", { class: "chat-write-row" }, field, send), problem);
+      form.addEventListener("submit", event => {
+        event.preventDefault();
+        const text = field.value.trim();
+        if (!text || send.disabled) return;
+        send.disabled = true;
+        show(problem, false);
+        desktop.send(text, reply.get()?.id)
+          .then(() => {
+            field.value = "";
+            reply.set(null);
+          })
+          .catch(code => {
+            setStatus(problem, refusal(code), "warning");
+            show(problem, true);
+          })
+          .finally(() => {
+            send.disabled = false;
+            field.focus();
+          });
+      });
+      return form;
+    };
+    let stopHearingReply = (): void => {};
+    onUnmount(() => stopHearingReply());
 
     const last = remembered();
     if (last) void open(last);

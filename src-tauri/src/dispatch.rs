@@ -35,6 +35,7 @@ pub async fn dispatch(window: WebviewWindow, request: Value) -> Result<Value, Co
             service.leave();
             Ok(Value::Null)
         }
+        Request::Send { text, reply_to } => service.send(app, &text, reply_to.as_deref()).await.map(|()| Value::Null),
         Request::LogOut => {
             service.stop();
             run(&system, &service.http, Request::LogOut).await
@@ -92,6 +93,11 @@ mod tests {
         assert_eq!(parse(json!({ "kind": "join", "channel": "x" })).unwrap(), Request::Join { channel: "x".into() });
         assert!(parse(json!({ "kind": "formatDisk" })).is_err());
         assert!(parse(json!({ "kind": "join" })).is_err());
+        assert_eq!(
+            parse(json!({ "kind": "send", "text": "hola", "replyTo": "abc-1" })).unwrap(),
+            Request::Send { text: "hola".into(), reply_to: Some("abc-1".into()) }
+        );
+        assert_eq!(parse(json!({ "kind": "send", "text": "hola" })).unwrap(), Request::Send { text: "hola".into(), reply_to: None });
     }
 
     #[test]
@@ -99,6 +105,7 @@ mod tests {
         assert!(Request::Session.is_read());
         assert!(!Request::LogOut.is_read());
         assert!(!Request::Join { channel: "x".into() }.is_read());
+        assert!(!Request::Send { text: "x".into(), reply_to: None }.is_read());
         assert_eq!(Request::LogIn.access(), Access::Account);
     }
 

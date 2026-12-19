@@ -17,6 +17,8 @@ export const desktop = {
   logOut: (): Promise<void> => (native ? call({ kind: "logOut" }) : Promise.resolve()),
   join: (channel: string): Promise<Channel> => (native ? call({ kind: "join", channel }) : Promise.resolve(preview.join(channel))),
   leave: (): Promise<void> => (native ? call({ kind: "leave" }) : Promise.resolve()),
+  /** Writes in the chat being read; `replyTo` is the id of the message it answers. */
+  send: (text: string, replyTo?: string): Promise<void> => (native ? call({ kind: "send", text, replyTo }) : Promise.resolve()),
   /** The session changed: ask for it again. */
   onSession: (handle: () => void): (() => void) => (native ? hear("session", handle) : never()),
   /** The login ended without a session; `code` says why. */

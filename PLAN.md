@@ -43,7 +43,9 @@ Cada etapa termina con `npm run verify` en `verify: ok` y una captura de la vent
    pantallas de login y de chat con datos de muestra.
 1. **Base (hecha y probada con una cuenta real).** Login con Twitch por código de dispositivo, sesión validada cada hora,
    y leer el chat de un canal por EventSub: nombres con color, insignias y emotes de Twitch. Recuerda el último canal.
-2. **Escribir y menciones.** Enviar, responder desde el panel de menciones, resaltado neón, autocompletar con Tab.
+2. **Escribir y menciones (en curso).** Hecho: enviar (Send Chat Message), responder tocando una mención, resaltado
+   neón, y cada rechazo de Twitch con su motivo (modo lento, solo seguidores, AutoMod…). Falta: autocompletar con Tab y
+   la prueba con una cuenta real.
 3. **Emotes de terceros (hecho, adelantado).** 7TV, BTTV y FFZ, globales y del canal, animados, y los que van encima de
    otro (sombreros, máscaras) apilados. Las imágenes las guarda la caché de WebView2; las listas se leen al entrar a un
    canal (las globales, una vez por ejecución).

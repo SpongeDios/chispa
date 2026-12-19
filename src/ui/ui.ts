@@ -22,8 +22,11 @@ export function actionButton({ label, kind = "quiet", disabled = false, type = "
   return button;
 }
 
-export function textField({ placeholder, label, disabled = false }: { placeholder: string; label: string; disabled?: boolean }): HTMLInputElement {
-  return h("input", { class: "field", type: "text", placeholder, "aria-label": label, autocomplete: "off", spellcheck: "false", disabled });
+export function textField({ placeholder, label, disabled = false, maxLength }: { placeholder: string; label: string; disabled?: boolean; maxLength?: number }): HTMLInputElement {
+  return h("input", {
+    class: "field", type: "text", placeholder, "aria-label": label, autocomplete: "off", spellcheck: "false", disabled,
+    maxlength: maxLength === undefined ? undefined : String(maxLength),
+  });
 }
 
 export type Tone = "neutral" | "live" | "warning";

@@ -1,7 +1,10 @@
-//! The Twitch API (Helix) that the chat needs: who a channel is, its badges, and the chat subscription.
+//! The Twitch API (Helix) that the chat needs: who a channel is, its badges, the chat subscription, and sending.
 //! https://dev.twitch.tv/docs/api/reference/
 
-use super::{CHANNEL_NOT_FOUND, CHAT_NOT_ALLOWED, CLIENT_ID, LIMITED, REFUSED, SESSION_EXPIRED, UNAVAILABLE};
+use super::{
+    CHANNEL_NOT_FOUND, CHAT_BANNED, CHAT_NOT_ALLOWED, CLIENT_ID, DUPLICATE, EMOTE_ONLY, FOLLOWERS_ONLY, HELD, LIMITED, MESSAGE_TOO_LONG,
+    NOT_SENT, REFUSED, SEND_NOT_ALLOWED, SESSION_EXPIRED, SLOW_MODE, SUBS_ONLY, TIMED_OUT, UNAVAILABLE,
+};
 use crate::platform::Code;
 use serde::Deserialize;
 use serde_json::json;
@@ -122,6 +125,66 @@ pub async fn subscribe_chat(http: &reqwest::Client, token: &str, session_id: &st
     }
 }
 
+/// One message to send: who writes, where, and the message it answers, if any.
+pub struct Outgoing<'a> {
+    pub broadcaster_id: &'a str,
+    pub sender_id: &'a str,
+    pub text: &'a str,
+    pub reply_to: Option<&'a str>,
+}
+
+/// Sends a message to a chat. Twitch can answer 200 and still drop it; the reason becomes a code.
+/// https://dev.twitch.tv/docs/api/reference/chat/#send-chat-message
+pub async fn send_chat(http: &reqwest::Client, token: &str, message: &Outgoing<'_>) -> Result<(), Code> {
+    let mut body = json!({ "broadcaster_id": message.broadcaster_id, "sender_id": message.sender_id, "message": message.text });
+    if let Some(parent) = message.reply_to {
+        body["reply_parent_message_id"] = json!(parent);
+    }
+    let response = http
+        .post(format!("{API}/chat/messages"))
+        .bearer_auth(token)
+        .header("Client-Id", CLIENT_ID)
+        .json(&body)
+        .send()
+        .await
+        .map_err(|_| UNAVAILABLE)?;
+    match response.status().as_u16() {
+        200..=299 => sent(&response.text().await.map_err(|_| UNAVAILABLE)?),
+        403 => Err(SEND_NOT_ALLOWED),
+        422 => Err(MESSAGE_TOO_LONG),
+        status => Err(refusal(status)),
+    }
+}
+
+/// Reads whether Twitch sent the message, and why not.
+fn sent(body: &str) -> Result<(), Code> {
+    #[derive(Deserialize)]
+    struct Sent {
+        is_sent: bool,
+        drop_reason: Option<Dropped>,
+    }
+    #[derive(Deserialize)]
+    struct Dropped {
+        code: String,
+    }
+    let answer: Data<Sent> = serde_json::from_str(body).map_err(|_| REFUSED)?;
+    let sent = answer.data.into_iter().next().ok_or(REFUSED)?;
+    if sent.is_sent {
+        return Ok(());
+    }
+    Err(match sent.drop_reason.map(|reason| reason.code).as_deref() {
+        Some("msg_duplicate") => DUPLICATE,
+        Some("slow_mode") => SLOW_MODE,
+        Some("followers_only_mode") => FOLLOWERS_ONLY,
+        Some("subs_only_mode") => SUBS_ONLY,
+        Some("emote_only_mode") => EMOTE_ONLY,
+        Some("user_timed_out" | "user_warned") => TIMED_OUT,
+        Some("user_banned" | "banned_email_alias" | "banned_phone_alias") => CHAT_BANNED,
+        Some("automod_held") => HELD,
+        _ => NOT_SENT,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -149,6 +212,19 @@ mod tests {
         let mut badges = Badges::default();
         badges.add(body).unwrap();
         assert!(badges.get("x", "1").is_none());
+    }
+
+    #[test]
+    fn a_dropped_message_says_why() {
+        assert_eq!(sent(r#"{"data":[{"message_id":"abc-123","is_sent":true,"drop_reason":null}]}"#), Ok(()));
+        let dropped = |code: &str| sent(&format!(r#"{{"data":[{{"message_id":"","is_sent":false,"drop_reason":{{"code":"{code}","message":"x"}}}}]}}"#));
+        assert_eq!(dropped("msg_duplicate"), Err(DUPLICATE));
+        assert_eq!(dropped("slow_mode"), Err(SLOW_MODE));
+        assert_eq!(dropped("followers_only_mode"), Err(FOLLOWERS_ONLY));
+        assert_eq!(dropped("user_warned"), Err(TIMED_OUT));
+        assert_eq!(dropped("automod_held"), Err(HELD));
+        assert_eq!(dropped("something_new"), Err(NOT_SENT));
+        assert_eq!(sent("not json"), Err(REFUSED));
     }
 
     #[test]

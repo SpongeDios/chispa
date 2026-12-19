@@ -37,6 +37,29 @@ pub const CHAT_BANNED: Code = "chatBanned";
 /// Twitch rate-limited the request.
 pub const LIMITED: Code = "twitchLimit";
 
+// The answers of sending a message.
+/// There is no chat open to write in.
+pub const NOT_IN_CHANNEL: Code = "notInChannel";
+/// More than 500 characters, or nothing to send.
+pub const MESSAGE_TOO_LONG: Code = "messageTooLong";
+/// Twitch does not let this account write in that chat.
+pub const SEND_NOT_ALLOWED: Code = "sendNotAllowed";
+/// The same message as one sent less than 30 seconds ago.
+pub const DUPLICATE: Code = "messageDuplicate";
+pub const SLOW_MODE: Code = "slowMode";
+pub const FOLLOWERS_ONLY: Code = "followersOnly";
+pub const SUBS_ONLY: Code = "subsOnly";
+pub const EMOTE_ONLY: Code = "emoteOnly";
+/// A timeout, or a warning to acknowledge on Twitch first.
+pub const TIMED_OUT: Code = "timedOut";
+/// AutoMod holds the message until a moderator looks at it.
+pub const HELD: Code = "messageHeld";
+/// Any other reason Twitch gives for dropping a message.
+pub const NOT_SENT: Code = "messageNotSent";
+
+/// The most characters Twitch takes in one message.
+pub const MESSAGE_LIMIT: usize = 500;
+
 /// The one HTTP client of the app. Every request to Twitch times out, so nothing waits forever.
 pub fn http() -> reqwest::Client {
     reqwest::Client::builder()

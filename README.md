@@ -10,8 +10,8 @@ Hace pocas cosas y bien:
 - Escribe en el chat y responde a los mensajes.
 - Junta tus menciones en un panel para responderlas con un clic.
 
-Estado: etapa 1. Inicia sesión con Twitch y lee el chat de un canal con insignias y emotes de Twitch; escribir llega en
-la etapa 2. Ver [PLAN.md](PLAN.md).
+Estado: etapa 2. Inicia sesión con Twitch, lee el chat de un canal con insignias y emotes (Twitch, 7TV, BTTV y FFZ),
+escribe y responde a tus menciones. Ver [PLAN.md](PLAN.md).
 
 ## Correr
 

@@ -8,7 +8,8 @@ export type Request =
   | { kind: "cancelLogIn" }
   | { kind: "logOut" }
   | { kind: "join"; channel: string }
-  | { kind: "leave" };
+  | { kind: "leave" }
+  | { kind: "send"; text: string; replyTo?: string };
 
 export type Capabilities = { secrets: boolean; webPage: boolean; viewWatch: boolean };
 

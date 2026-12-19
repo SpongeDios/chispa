@@ -23,6 +23,8 @@ pub enum Request {
     Join { channel: String },
     /// Stops following the chat.
     Leave,
+    /// Writes a message in the chat being read, as an answer to `reply_to` when it is given.
+    Send { text: String, reply_to: Option<String> },
 }
 
 impl Request {
@@ -37,6 +39,7 @@ impl Request {
             Self::LogOut => Access::Account,
             Self::Join { .. } => Access::Account,
             Self::Leave => Access::Account,
+            Self::Send { .. } => Access::Account,
         }
     }
 
@@ -53,6 +56,7 @@ impl Request {
             Self::LogOut => false,
             Self::Join { .. } => false,
             Self::Leave => false,
+            Self::Send { .. } => false,
         }
     }
 }

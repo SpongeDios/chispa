@@ -29,7 +29,10 @@
   salen de `cdn.7tv.app` y `cdn.betterttv.net` (FFZ por la caché de BTTV), los únicos hosts nuevos de la CSP.
 - **Si la ventana se queda en blanco:** `platform::ViewWatch` + `recovery.rs` recargan la página o reinician la app, y
   lo anotan en `%LOCALAPPDATA%\io.github.spongedios.chispa\logs\chispa.log`.
-- **Escribir y responder (etapa 2):** la API de Twitch (Send Chat Message), con respuesta a un mensaje concreto.
+- **Escribir y responder:** `helix::send_chat` (Send Chat Message, `POST /helix/chat/messages`, máximo 500 caracteres).
+  Twitch puede contestar 200 y aun así no enviarlo: `drop_reason.code` se vuelve un código con palabras (`helix::sent`).
+  La respuesta a un mensaje va en `reply_parent_message_id`; el mensaje elegido vive en `src/bridge/reply.ts`, que
+  Menciones llena y Chat lee. Si el token venció, `Service::send` renueva la sesión y reintenta una vez.
 - **Menciones:** `src/bridge/mentions.ts` (`namesMe`) decide qué línea nombra a la persona: una mención de Twitch o su
   nombre como palabra. Chat y Menciones lo comparten.
 
