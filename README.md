@@ -1,21 +1,32 @@
 # Chispa
 
-Cliente de chat de Twitch para Windows, escrito en Rust. Ligero, rápido y con estética neón discreta,
-minimalista, al estilo de una app de iOS.
+Cliente de chat de Twitch para Windows. Ligero, rápido y con estética neón discreta, minimalista, al estilo de una app
+de iOS. Hecho con Rust y [Tauri](https://tauri.app).
 
 Hace pocas cosas y bien:
 
-- Inicia sesión con tu cuenta de Twitch (solo funciona con login).
+- Funciona solo con tu cuenta de Twitch.
 - Lee el chat de un canal en vivo, con emotes de Twitch, 7TV, BTTV y FFZ.
 - Escribe en el chat y responde a los mensajes.
 - Junta tus menciones en un panel para responderlas con un clic.
 
-Estado: en planificación. Ver [PLAN.md](PLAN.md).
+Estado: estructura lista; el login llega en la etapa 1. Ver [PLAN.md](PLAN.md).
 
-## Compilar
+## Correr
 
 ```sh
-cargo run --release
+npm ci
+npm run tauri -- dev
 ```
 
-Requiere Rust estable.
+Solo la interfaz, en el navegador y con datos de muestra: `npm run dev` y abre
+`http://127.0.0.1:1420/?login=tu_nombre&sample`.
+
+## Documentación
+
+- [AGENTS.md](AGENTS.md): las reglas del proyecto (valen para personas y agentes).
+- [docs/development.md](docs/development.md): estructura, cómo correrlo y cómo viaja un pedido.
+- [CONTRIBUTING.md](CONTRIBUTING.md): cómo sumar una función o un pedido.
+
+La arquitectura está adaptada de [lazy-worker](https://github.com/rendis/lazy-worker) (MIT); ver
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

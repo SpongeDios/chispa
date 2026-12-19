@@ -1,0 +1,3 @@
+.chat { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+.chat-lines { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; padding: 10px 8px; }
+.chat-write { display: flex; gap: 8px; padding: 10px; border-top: 1px solid var(--hairline); }

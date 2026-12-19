@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "main",
+  "description": "Allow the main window to call dispatch, the one app command",
+  "windows": ["main"],
+  "permissions": ["allow-dispatch"]
+}

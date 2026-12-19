@@ -1,0 +1,21 @@
+[package]
+name = "chispa"
+version = "0.1.0"
+edition = "2024"
+description = "A light Twitch chat client for Windows"
+publish = false
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# Wipes a token from memory when it is dropped.
+zeroize = "1"
+
+# The Windows adapters of `platform/windows/`: the Credential Manager for the Twitch token, and the default browser.
+[target.'cfg(windows)'.dependencies]
+keyring = { version = "3", features = ["windows-native"] }
+open = "5"

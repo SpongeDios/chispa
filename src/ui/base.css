@@ -1,0 +1,93 @@
+/* Type, shape and motion of every screen. Colors come from palette.css only. */
+:root {
+  --font: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --font-display: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  --radius: 14px;
+  --radius-small: 10px;
+  --space: 12px;
+  /* The same values as motion.ts. */
+  --motion-easing: cubic-bezier(.22, .7, .36, 1);
+  --motion-enter: 220ms;
+  --motion-fade: 160ms;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: var(--canvas);
+  color: var(--text);
+  font: 14px/1.45 var(--font);
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+}
+
+#app { height: 100%; display: flex; flex-direction: column; padding: var(--space); gap: var(--space); }
+
+[hidden] { display: none !important; }
+
+/* Glass */
+.glass {
+  background: var(--glass);
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(24px) saturate(140%);
+}
+
+/* Buttons */
+.button {
+  font: 600 14px var(--font);
+  border: 0;
+  border-radius: 999px;
+  padding: 10px 18px;
+  cursor: pointer;
+  transition: transform var(--motion-fade) var(--motion-easing), box-shadow var(--motion-fade) var(--motion-easing), opacity var(--motion-fade);
+}
+.button:active:not(:disabled) { transform: scale(.97); }
+.button:disabled { opacity: .45; cursor: default; }
+.button-primary { background: var(--accent); color: var(--accent-ink); }
+.button-primary:hover:not(:disabled) { box-shadow: var(--accent-glow); }
+.button-quiet { background: var(--glass-strong); color: var(--text); }
+.button:focus-visible, .field:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Fields */
+.field {
+  flex: 1;
+  min-width: 0;
+  font: 14px var(--font);
+  color: var(--text);
+  caret-color: var(--accent);
+  background: var(--glass-strong);
+  border: 1px solid var(--glass-edge);
+  border-radius: 999px;
+  padding: 10px 16px;
+  user-select: text;
+}
+.field::placeholder { color: var(--faint); }
+
+/* Status, badges, empty states */
+.status { font-size: 12px; color: var(--secondary); }
+.status-live { color: var(--live); }
+.status-warning { color: var(--warning); }
+.count-badge {
+  min-width: 20px; padding: 1px 7px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent); font: 600 12px var(--font); text-align: center;
+}
+.empty-state { margin: auto; text-align: center; padding: 24px; }
+.empty-title { margin: 0 0 4px; font: 600 15px var(--font-display); }
+.empty-note { margin: 0; color: var(--secondary); }
+
+/* Chat lines */
+.chat-line {
+  padding: 6px 10px;
+  border-radius: var(--radius-small);
+  user-select: text;
+  overflow-wrap: anywhere;
+}
+.chat-author { font-weight: 600; margin-right: 6px; color: var(--secondary); }
+.chat-line-mention {
+  background: var(--accent-soft);
+  box-shadow: inset 2px 0 0 var(--accent);
+}

@@ -1,0 +1,20 @@
+.login {
+  margin: auto;
+  width: min(100%, 340px);
+  padding: 36px 28px 28px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  text-align: center;
+}
+.login-spark {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: var(--accent-glow), 0 0 48px rgba(95, 243, 255, .25);
+  margin-bottom: 6px;
+}
+.login-title { margin: 0; font: 600 22px/1.2 var(--font-display); letter-spacing: -.01em; }
+.login-note { margin: 0; color: var(--secondary); }

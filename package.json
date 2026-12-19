@@ -1,0 +1,26 @@
+{
+  "name": "chispa",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "check": "tsc --noEmit && node scripts/check-ui.mjs && node scripts/check-layers.mjs",
+    "test:web": "node --import ./scripts/ts-loader.mjs --test \"src/**/*.test.ts\"",
+    "verify": "node scripts/verify.mjs",
+    "check:platform": "node scripts/check-platform.mjs",
+    "check:rust": "cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings",
+    "check:ui": "node scripts/check-ui.mjs",
+    "check:layers": "node scripts/check-layers.mjs",
+    "build": "npm run check && vite build",
+    "tauri": "tauri"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "^2.0.0"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.0.0",
+    "typescript": "~5.9.3",
+    "vite": "^7.0.0"
+  }
+}

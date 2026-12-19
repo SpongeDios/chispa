@@ -1,0 +1,27 @@
+/*
+ * Discreet neon: near-black glass, quiet greys, and ONE accent used sparingly (a mention, the caret, the send
+ * button, focus). Change the accent here and nowhere else.
+ */
+:root {
+  color-scheme: dark;
+  --accent: #5ff3ff;
+  --accent-soft: rgba(95, 243, 255, .14);
+  --accent-glow: 0 0 18px rgba(95, 243, 255, .35);
+  --accent-ink: #041417;
+
+  /* The window shows Windows' Mica through these. */
+  --canvas: rgba(10, 11, 15, .55);
+  --glass: rgba(24, 26, 33, .62);
+  --glass-strong: rgba(32, 35, 44, .78);
+  --glass-edge: rgba(255, 255, 255, .07);
+  --hairline: rgba(255, 255, 255, .06);
+
+  --text: #eef0f6;
+  --secondary: #8d93a5;
+  --faint: #5b6072;
+
+  --live: #4ade80;
+  --warning: #ff8a7a;
+
+  --shadow: 0 10px 30px rgba(0, 0, 0, .35);
+}
