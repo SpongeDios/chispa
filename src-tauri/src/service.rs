@@ -5,10 +5,13 @@
 //! - `login`: the login ended without a session (`{ code }`).
 //! - `chat`: a status or a line of the chat (`eventsub::Update`).
 
+use crate::emotes::{self, Emotes};
 use crate::platform::{Code, SecretStore, System};
 use crate::recovery::Log;
 use crate::session::{self, Stored};
+use crate::twitch::chat::Pictures;
 use crate::twitch::{self, auth, eventsub, helix};
+use futures_util::future::join3;
 use serde::Serialize;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -20,6 +23,8 @@ pub struct Service {
     pub http: reqwest::Client,
     login: Mutex<Option<Waiting>>,
     chat: Mutex<Option<JoinHandle<()>>>,
+    /// The global emotes of 7TV, BetterTTV and FrankerFaceZ, read once per run.
+    global_emotes: Mutex<Option<Emotes>>,
 }
 
 /// A login that waits for the person to enter the code.
@@ -54,7 +59,7 @@ struct LoginEnded {
 
 impl Service {
     pub fn new() -> Self {
-        Self { http: twitch::http(), login: Mutex::new(None), chat: Mutex::new(None) }
+        Self { http: twitch::http(), login: Mutex::new(None), chat: Mutex::new(None), global_emotes: Mutex::new(None) }
     }
 
     /// Starts a login: asks Twitch for a code, opens the page to enter it, and waits for the person in the background.
@@ -98,7 +103,9 @@ impl Service {
         let system = app.state::<System>();
         let reader = session::reader(system.secrets.as_ref(), &self.http).await?;
         let channel = helix::user_by_login(&self.http, &reader.access_token, &name).await?;
-        let badges = helix::badges(&self.http, &reader.access_token, &channel.id).await?;
+        let (badges, global, own) =
+            join3(helix::badges(&self.http, &reader.access_token, &channel.id), self.global_emotes(), emotes::channel(&self.http, &channel.id)).await;
+        let pictures = Pictures { badges: badges?, emotes: Emotes::layered([own, global]) };
         self.leave();
         let (app, http, broadcaster_id) = (app.clone(), self.http.clone(), channel.id.clone());
         let readers = SessionReaders { secrets: system.secrets.clone(), http: http.clone() };
@@ -109,10 +116,24 @@ impl Service {
                 }
                 let _ = app.emit("chat", update);
             };
-            eventsub::follow(&http, &broadcaster_id, &badges, &readers, send).await;
+            eventsub::follow(&http, &broadcaster_id, &pictures, &readers, send).await;
         });
         *self.chat.lock().map_err(|_| "workerUnavailable")? = Some(task);
         Ok(Channel { login: channel.login, display_name: channel.display_name })
+    }
+
+    /// The global emotes, read the first time and kept. A read that brought none is tried again at the next join.
+    async fn global_emotes(&self) -> Emotes {
+        if let Some(kept) = self.global_emotes.lock().ok().and_then(|kept| kept.clone()) {
+            return kept;
+        }
+        let read = emotes::global(&self.http).await;
+        if read.len() > 0
+            && let Ok(mut kept) = self.global_emotes.lock()
+        {
+            *kept = Some(read.clone());
+        }
+        read
     }
 
     pub fn leave(&self) {

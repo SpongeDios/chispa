@@ -23,6 +23,12 @@
   imágenes de `static-cdn.jtvnw.net`, la única dirección de imágenes que permite la CSP.
 - **Emotes de Twitch:** `https://static-cdn.jtvnw.net/emoticons/v2/{id}/{animated|static}/dark/2.0`, animado cuando el
   emote lo es.
+- **Emotes de 7TV, BTTV y FFZ:** `src-tauri/src/emotes.rs`. Ganan los del canal sobre los globales y, a igualdad,
+  7TV, luego BTTV, luego FFZ. Cada palabra del texto que coincide se vuelve emote (`chat::with_emotes`). Los que van encima
+  del emote anterior (`overlay`: la marca 256 de 7TV, la lista fija de BTTV) se apilan en `src/ui/ui.ts`. Las imágenes
+  salen de `cdn.7tv.app` y `cdn.betterttv.net` (FFZ por la caché de BTTV), los únicos hosts nuevos de la CSP.
+- **Si la ventana se queda en blanco:** `platform::ViewWatch` + `recovery.rs` recargan la página o reinician la app, y
+  lo anotan en `%LOCALAPPDATA%\io.github.spongedios.chispa\logs\chispa.log`.
 - **Escribir y responder (etapa 2):** la API de Twitch (Send Chat Message), con respuesta a un mensaje concreto.
 - **Menciones:** `src/bridge/mentions.ts` (`namesMe`) decide qué línea nombra a la persona: una mención de Twitch o su
   nombre como palabra. Chat y Menciones lo comparten.

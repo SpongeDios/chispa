@@ -1,7 +1,9 @@
 //! One chat message as the webview draws it: the author, the badges, and the message in parts (text, emotes and
-//! mentions). Every address in it points to Twitch's CDN, built here from ids that were checked.
+//! mentions). Every address in it was built from an id that was checked: Twitch's CDN for its badges and emotes, and
+//! the CDNs of `crate::emotes` for the emotes of 7TV, BetterTTV and FrankerFaceZ.
 
 use super::helix::Badges;
+use crate::emotes::Emotes;
 use serde::{Deserialize, Serialize};
 
 /// The `channel.chat.message` event, with only the fields Chispa uses.
@@ -52,6 +54,13 @@ pub struct MentionRef {
     pub user_login: String,
 }
 
+/// The pictures of one channel: its badges, and the emotes of other services that its chat uses.
+#[derive(Default)]
+pub struct Pictures {
+    pub badges: Badges,
+    pub emotes: Emotes,
+}
+
 /// What the webview receives.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -77,7 +86,8 @@ pub struct BadgeView {
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum Part {
     Text { text: String },
-    Emote { text: String, url: String },
+    /// `overlay`: the emote sits on top of the one before it.
+    Emote { text: String, url: String, overlay: bool },
     Mention { text: String, login: String },
 }
 
@@ -101,7 +111,8 @@ fn safe_color(color: &str) -> String {
 const ACTION_START: &str = "\u{1}ACTION ";
 
 impl ChatLine {
-    pub fn from_event(event: ChatEvent, badges: &Badges) -> Self {
+    /// The line of an event. Words of the text that are emotes of `emotes` become those emotes.
+    pub fn from_event(event: ChatEvent, badges: &Badges, emotes: &Emotes) -> Self {
         let action = event.message.text.starts_with(ACTION_START);
         let mut parts: Vec<Part> = if event.message.fragments.is_empty() {
             vec![Part::Text { text: event.message.text }]
@@ -110,6 +121,9 @@ impl ChatLine {
         };
         if action {
             strip_action(&mut parts);
+        }
+        if emotes.len() > 0 {
+            parts = parts.into_iter().flat_map(|part| with_emotes(part, emotes)).collect();
         }
         Self {
             id: event.message_id,
@@ -131,13 +145,38 @@ impl ChatLine {
 fn part(fragment: Fragment) -> Part {
     match (fragment.kind.as_str(), fragment.emote, fragment.mention) {
         ("emote", Some(emote), _) => match emote_url(&emote.id, &emote.format) {
-            Some(url) => Part::Emote { text: fragment.text, url },
+            Some(url) => Part::Emote { text: fragment.text, url, overlay: false },
             None => Part::Text { text: fragment.text },
         },
         ("mention", _, Some(mention)) => Part::Mention { text: fragment.text, login: mention.user_login },
         // Text, cheermotes and anything newer read as text.
         _ => Part::Text { text: fragment.text },
     }
+}
+
+/// Splits a text part at the words that are emotes. Spaces stay in the text around them.
+fn with_emotes(part: Part, emotes: &Emotes) -> Vec<Part> {
+    let Part::Text { text } = part else { return vec![part] };
+    let mut parts = Vec::new();
+    let mut plain = String::new();
+    for (index, piece) in text.split(' ').enumerate() {
+        if index > 0 {
+            plain.push(' ');
+        }
+        match emotes.get(piece) {
+            Some(emote) => {
+                if !plain.is_empty() {
+                    parts.push(Part::Text { text: std::mem::take(&mut plain) });
+                }
+                parts.push(Part::Emote { text: piece.to_owned(), url: emote.url.clone(), overlay: emote.overlay });
+            }
+            None => plain.push_str(piece),
+        }
+    }
+    if !plain.is_empty() {
+        parts.push(Part::Text { text: plain });
+    }
+    parts
 }
 
 fn strip_action(parts: &mut [Part]) {
@@ -184,12 +223,12 @@ pub(crate) mod tests {
 
     #[test]
     fn an_event_becomes_a_line_in_parts() {
-        let line = ChatLine::from_event(serde_json::from_str(EVENT).unwrap(), &badges());
+        let line = ChatLine::from_event(serde_json::from_str(EVENT).unwrap(), &badges(), &Emotes::default());
         assert_eq!(line.display_name, "viewer32");
         assert_eq!(line.color, "#00FF7F");
         assert_eq!(line.badges, vec![BadgeView { title: "VIP".into(), url: "https://static-cdn.jtvnw.net/badges/v1/vip/2".into() }]);
         assert_eq!(line.parts.len(), 4);
-        assert_eq!(line.parts[1], Part::Emote { text: "Kappa".into(), url: "https://static-cdn.jtvnw.net/emoticons/v2/25/static/dark/2.0".into() });
+        assert_eq!(line.parts[1], Part::Emote { text: "Kappa".into(), url: "https://static-cdn.jtvnw.net/emoticons/v2/25/static/dark/2.0".into(), overlay: false });
         assert_eq!(line.parts[3], Part::Mention { text: "@chispa_fan".into(), login: "chispa_fan".into() });
         assert!(!line.action);
     }
@@ -207,9 +246,29 @@ pub(crate) mod tests {
     fn a_me_message_loses_its_markers() {
         let event = r#"{"message_id":"1","chatter_user_login":"a","chatter_user_name":"A","color":"",
             "message":{"text":"\u0001ACTION baila\u0001","fragments":[{"type":"text","text":"\u0001ACTION baila\u0001"}]}}"#;
-        let line = ChatLine::from_event(serde_json::from_str(event).unwrap(), &Badges::default());
+        let line = ChatLine::from_event(serde_json::from_str(event).unwrap(), &Badges::default(), &Emotes::default());
         assert!(line.action);
         assert_eq!(line.parts, vec![Part::Text { text: "baila".into() }]);
+    }
+
+    #[test]
+    fn words_of_other_services_become_their_emotes() {
+        let emotes = crate::emotes::tests::sample(&[("Clap", false), ("PETPET", true)]);
+        let event = r#"{"message_id":"1","chatter_user_login":"a","chatter_user_name":"A","color":"",
+            "message":{"text":"pog Clap PETPET  Clapping Clap","fragments":[{"type":"text","text":"pog Clap PETPET  Clapping Clap"}]}}"#;
+        let line = ChatLine::from_event(serde_json::from_str(event).unwrap(), &Badges::default(), &emotes);
+        let emote = |text: &str, overlay| Part::Emote { text: text.into(), url: format!("https://cdn.7tv.app/emote/{text}/2x.webp"), overlay };
+        assert_eq!(
+            line.parts,
+            vec![
+                Part::Text { text: "pog ".into() },
+                emote("Clap", false),
+                Part::Text { text: " ".into() },
+                emote("PETPET", true),
+                Part::Text { text: "  Clapping ".into() },
+                emote("Clap", false),
+            ]
+        );
     }
 
     #[test]

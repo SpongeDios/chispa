@@ -25,7 +25,8 @@ export type Badge = { title: string; url: string };
 
 export type Part =
   | { kind: "text"; text: string }
-  | { kind: "emote"; text: string; url: string }
+  /** `overlay`: the emote sits on top of the one before it, such as a hat. */
+  | { kind: "emote"; text: string; url: string; overlay: boolean }
   | { kind: "mention"; text: string; login: string };
 
 /** One line of chat. Every address in it points to Twitch's CDN. */

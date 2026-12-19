@@ -59,14 +59,32 @@ export function chatLine({ name, color, badges, parts, action, highlighted }: {
 }): HTMLElement {
   const author = h("span", { class: "chat-author" }, ...badges.map(badge => h("img", { class: "badge", src: badge.url, alt: badge.title, title: badge.title })), name);
   if (color) author.style.color = color;
-  const text = h("span", { class: action ? "chat-text chat-text-action" : "chat-text" }, ...parts.map(part => {
-    switch (part.kind) {
-      case "emote": return h("img", { class: "emote", src: part.url, alt: part.text, title: part.text, loading: "lazy" });
-      case "mention": return h("span", { class: "mention" }, part.text);
-      case "text": return part.text;
-    }
-  }));
+  const text = h("span", { class: action ? "chat-text chat-text-action" : "chat-text" }, ...messageParts(parts));
   return h("article", { class: highlighted ? "chat-line chat-line-mention" : "chat-line" }, author, text);
+}
+
+/** The pieces of a message. An overlay emote joins the emote before it in one stack, drawn on top of it. */
+function messageParts(parts: Part[]): (Node | string)[] {
+  const nodes: (Node | string)[] = [];
+  for (const part of parts) {
+    if (part.kind === "text") nodes.push(part.text);
+    else if (part.kind === "mention") nodes.push(h("span", { class: "mention" }, part.text));
+    else {
+      const picture = h("img", { class: part.overlay ? "emote emote-overlay" : "emote", src: part.url, alt: part.text, title: part.text, loading: "lazy" });
+      // The space between an emote and its overlay goes, so the two can stack.
+      const gap = nodes.length >= 2 && typeof nodes.at(-1) === "string" && (nodes.at(-1) as string).trim() === "" ? 1 : 0;
+      const below = nodes.at(-1 - gap);
+      if (part.overlay && below instanceof HTMLElement && (below.matches("img.emote") || below.matches(".emote-stack"))) {
+        nodes.length -= gap;
+        if (below.matches(".emote-stack")) below.append(picture);
+        else nodes[nodes.length - 1] = h("span", { class: "emote-stack" }, below, picture);
+      } else {
+        // An overlay with no emote under it shows on its own.
+        nodes.push(picture);
+      }
+    }
+  }
+  return nodes;
 }
 
 /** A count on a title, such as unread mentions. Hidden at zero. */

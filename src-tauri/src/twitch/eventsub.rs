@@ -6,8 +6,8 @@
 //! - A reconnect frame gives a new address that keeps the subscriptions.
 //! - The server accepts only pongs from the client; tungstenite answers pings by itself.
 
-use super::chat::{ChatEvent, ChatLine};
-use super::helix::{self, Badges};
+use super::chat::{ChatEvent, ChatLine, Pictures};
+use super::helix;
 use super::{CHAT_BANNED, REFUSED, SESSION_EXPIRED};
 use crate::platform::Code;
 use futures_util::StreamExt;
@@ -116,7 +116,7 @@ enum Ended {
 pub async fn follow(
     http: &reqwest::Client,
     broadcaster_id: &str,
-    badges: &Badges,
+    pictures: &Pictures,
     readers: &impl Readers,
     send: impl Fn(Update) + Send + Sync,
 ) {
@@ -125,7 +125,7 @@ pub async fn follow(
     let mut wait = Duration::from_secs(1);
     send(Update::status(Status::Connecting));
     loop {
-        match socket(http, &url, fresh, broadcaster_id, badges, readers, &send).await {
+        match socket(http, &url, fresh, broadcaster_id, pictures, readers, &send).await {
             Ended::Moved(next) => {
                 url = next;
                 fresh = false;
@@ -153,7 +153,7 @@ async fn socket(
     url: &str,
     fresh: bool,
     broadcaster_id: &str,
-    badges: &Badges,
+    pictures: &Pictures,
     readers: &impl Readers,
     send: &(impl Fn(Update) + Send + Sync),
 ) -> Ended {
@@ -189,7 +189,7 @@ async fn socket(
                 live = true;
                 send(Update::status(Status::Live));
             }
-            Notice::Chat(event) => send(Update::Line { line: ChatLine::from_event(*event, badges) }),
+            Notice::Chat(event) => send(Update::Line { line: ChatLine::from_event(*event, &pictures.badges, &pictures.emotes) }),
             Notice::Reconnect { url } => return Ended::Moved(url),
             Notice::Revoked { status } => {
                 return Ended::Stopped(match status.as_str() {

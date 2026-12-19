@@ -90,6 +90,9 @@ html, body {
 .chat-text-action { font-style: italic; color: var(--secondary); }
 .badge { width: 18px; height: 18px; margin-right: 4px; vertical-align: -4px; border-radius: 4px; }
 .emote { height: 28px; width: auto; margin: -4px 1px; vertical-align: middle; }
+/* A zero-width emote (a hat, a mask) drawn on top of the emote before it. */
+.emote-stack { position: relative; display: inline-grid; vertical-align: middle; }
+.emote-stack > .emote { grid-area: 1 / 1; margin: -4px 1px; justify-self: center; align-self: center; }
 .mention { font-weight: 600; color: var(--text); }
 .chat-line-mention .mention { color: var(--accent); }
 

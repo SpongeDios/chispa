@@ -29,7 +29,6 @@ Son objetivos. Cada etapa mide y anota el resultado aquí.
 
 ## Pendientes por verificar
 
-- Login y lectura de un chat real con la app (etapa 1): el código está, falta la prueba con una cuenta de Twitch.
 - Un evento `channel.chat.message` real capturado, para reemplazar el de muestra en las pruebas.
 
 Resuelto en la etapa 1: un token de usuario con `user:read:chat` lee cualquier canal salvo que esté baneado (documentación
@@ -42,9 +41,11 @@ Cada etapa termina con `npm run verify` en `verify: ok` y una captura de la vent
 0. **Estructura (hecha).** La arquitectura de lazy-worker adaptada: capas, `platform/` con el Administrador de
    credenciales y el navegador, `dispatch` con `appInfo`, `session` y `logOut`, guardianes, CI en Windows, y las
    pantallas de login y de chat con datos de muestra.
-1. **Base (código listo, falta la prueba real).** Login con Twitch por código de dispositivo, sesión validada cada hora,
+1. **Base (hecha y probada con una cuenta real).** Login con Twitch por código de dispositivo, sesión validada cada hora,
    y leer el chat de un canal por EventSub: nombres con color, insignias y emotes de Twitch. Recuerda el último canal.
 2. **Escribir y menciones.** Enviar, responder desde el panel de menciones, resaltado neón, autocompletar con Tab.
-3. **Emotes de terceros.** 7TV, BTTV y FFZ, animados, con caché en disco.
+3. **Emotes de terceros (hecho, adelantado).** 7TV, BTTV y FFZ, globales y del canal, animados, y los que van encima de
+   otro (sombreros, máscaras) apilados. Las imágenes las guarda la caché de WebView2; las listas se leen al entrar a un
+   canal (las globales, una vez por ejecución).
 4. **Estética.** Pulir vidrio, acento, tipografía y movimiento con capturas.
 5. **Final.** Instalador con ícono.
