@@ -54,3 +54,5 @@ Cada etapa termina con `npm run verify` en `verify: ok` y una captura de la vent
 5. **Versión 0.1.0 (hecha).** Barra de título propia (nombre a la izquierda, minimizar, maximizar y cerrar a la
    derecha, arrastrable), responder a cualquier mensaje del chat (botón al pasar el mouse, y cada respuesta muestra a
    qué mensaje contesta), y el instalador `Chispa_0.1.0_x64-setup.exe` (NSIS, 2,4 MB) publicado como release en GitHub.
+6. **Versión 0.1.1 (hecha).** Los GIFs que mandan los suscriptores de nivel 2 y 3 (GIPHY) se ven como GIF, no como su
+   título. Formato tomado de un mensaje real con GIF.

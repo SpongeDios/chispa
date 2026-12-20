@@ -209,6 +209,8 @@ button.list-row:active { background: var(--glass-strong); }
 /* A zero-width emote (a hat, a mask) drawn on top of the emote before it. */
 .emote-stack { position: relative; display: inline-grid; vertical-align: middle; }
 .emote-stack > .emote { grid-area: 1 / 1; margin: -4px 1px; justify-self: center; align-self: center; }
+/* A GIF from Twitch's GIF keyboard: on its own line under the name, at most 120 px tall, never wider than the chat. */
+.chat-gif { display: block; max-height: 120px; max-width: min(240px, 100%); width: auto; height: auto; margin: 6px 0 2px; border-radius: 10px; background: var(--fill); }
 .mention { font-weight: 600; color: var(--text); }
 .chat-line-mention { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
 .chat-line-mention .mention { color: var(--accent); }

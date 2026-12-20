@@ -201,6 +201,7 @@ function messageParts(parts: Part[]): (Node | string)[] {
   for (const part of parts) {
     if (part.kind === "text") nodes.push(part.text);
     else if (part.kind === "mention") nodes.push(h("span", { class: "mention" }, part.text));
+    else if (part.kind === "gif") nodes.push(h("img", { class: "chat-gif", src: part.url, alt: part.text, title: part.text, loading: "lazy" }));
     else {
       const picture = h("img", { class: part.overlay ? "emote emote-overlay" : "emote", src: part.url, alt: part.text, title: part.text, loading: "lazy" });
       // The space between an emote and its overlay goes, so the two can stack.

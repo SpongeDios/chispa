@@ -39,6 +39,12 @@ export const sampleLines: ChatLine[] = [
     ...line("5", "KappaKing", "#34d399", [{ kind: "text", text: "a las 8, como siempre" }]),
     reply: { id: "3", login: "nico", displayName: "nico", text: `@${me} ¿a qué hora es el stream mañana?` },
   },
+  // A real GIF read in a channel's chat: Twitch sends the GIPHY address whole.
+  line("6", "Luna_Dev", "#a78bfa", [{
+    kind: "gif",
+    text: "[The L Word GIF by SHOWTIME]",
+    url: "https://media3.giphy.com/media/1Yd70DhNIgWbNVfhvI/giphy.gif?cid=095d7a5d19yvzfpy5p9m4wo1ae87br8dp4bczphl6imiycmv&ep=v1_gifs_search&rid=giphy.gif&ct=g",
+  }]),
 ];
 
 /** Plays the sample stream to whoever hears the chat. */

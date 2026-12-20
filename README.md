@@ -6,11 +6,11 @@ de iOS. Hecho con Rust y [Tauri](https://tauri.app).
 Hace pocas cosas y bien:
 
 - Funciona solo con tu cuenta de Twitch.
-- Lee el chat de un canal en vivo, con emotes de Twitch, 7TV, BTTV y FFZ.
+- Lee el chat de un canal en vivo, con emotes de Twitch, 7TV, BTTV y FFZ, y los GIFs del chat.
 - Escribe en el chat y responde a cualquier mensaje.
 - Junta tus menciones en un panel para responderlas con un clic.
 
-Estado: versión 0.1.0. Bájala de [Releases](https://github.com/SpongeDios/chispa/releases) (Windows 10 y 11,
+Estado: versión 0.1.1. Bájala de [Releases](https://github.com/SpongeDios/chispa/releases) (Windows 10 y 11,
 64 bits). Ver [PLAN.md](PLAN.md).
 
 ## Correr

@@ -1,6 +1,6 @@
 [package]
 name = "chispa"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 description = "A light Twitch chat client for Windows"
 publish = false

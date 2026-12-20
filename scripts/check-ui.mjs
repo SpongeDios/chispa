@@ -19,7 +19,7 @@ const OWNED = [
   "mention", "code-display", "count-badge", "button-plain", "send-button", "icon", "app-icon", "screen", "nav-bar", "nav-titles",
   "nav-title", "nav-subtitle", "tab-bar", "tab", "tab-active", "list-group", "list-header", "list-footer", "list-rows", "list-row",
   "list-row-value", "list-row-destructive", "title-bar", "title-bar-title", "window-button", "window-close", "chat-line-context",
-  "line-reply",
+  "line-reply", "chat-gif",
 ];
 
 const sources = (dir = src, base = "") => readdirSync(dir, { withFileTypes: true }).flatMap(entry =>

@@ -49,9 +49,18 @@ pub struct Message {
 pub struct Fragment {
     #[serde(rename = "type")]
     pub kind: String,
+    #[serde(default)]
     pub text: String,
     pub emote: Option<EmoteRef>,
     pub mention: Option<MentionRef>,
+    #[serde(default)]
+    pub gif: Option<GifRef>,
+}
+
+/// A GIF a subscriber sent from Twitch's GIF keyboard. `url` is used whole: Twitch asks not to change it.
+#[derive(Debug, Deserialize)]
+pub struct GifRef {
+    pub url: String,
 }
 
 #[derive(Debug, Deserialize)]
@@ -113,6 +122,17 @@ pub enum Part {
     /// `overlay`: the emote sits on top of the one before it.
     Emote { text: String, url: String, overlay: bool },
     Mention { text: String, login: String },
+    /// A GIF from GIPHY; `text` is its title, such as `[The L Word GIF by SHOWTIME]`.
+    Gif { text: String, url: String },
+}
+
+/// The address of a GIF when it is a GIPHY address over https, the only kind the page may show.
+fn gif_url(url: &str) -> Option<String> {
+    let rest = url.strip_prefix("https://")?;
+    let host = rest.split(['/', '?', '#']).next()?;
+    let giphy = host == "giphy.com" || host.strip_suffix(".giphy.com").is_some_and(|name| !name.is_empty() && name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-'));
+    let clean = !url.bytes().any(|b| b.is_ascii_whitespace() || b == b'"' || b == b'\'' || b == b'\\');
+    (giphy && clean).then(|| url.to_owned())
 }
 
 /// The picture of a Twitch emote, animated when it has an animated form. None for an id that is not plain.
@@ -198,6 +218,10 @@ fn part(fragment: Fragment) -> Part {
             None => Part::Text { text: fragment.text },
         },
         ("mention", _, Some(mention)) => Part::Mention { text: fragment.text, login: mention.user_login },
+        ("gif", _, _) => match fragment.gif.as_ref().and_then(|gif| gif_url(&gif.url)) {
+            Some(url) => Part::Gif { text: fragment.text, url },
+            None => Part::Text { text: fragment.text },
+        },
         // Text, cheermotes and anything newer read as text.
         _ => Part::Text { text: fragment.text },
     }
@@ -333,6 +357,32 @@ pub(crate) mod tests {
         assert_eq!(line.parts, vec![Part::Text { text: "claro que sí".into() }]);
         let reply = line.reply.unwrap();
         assert_eq!((reply.id.as_str(), reply.login.as_str(), reply.text.as_str()), ("abc-1", "luna_dev", "¿vienes mañana?"));
+    }
+
+    /// The title and address come from a real GIF read in a channel's chat; the fragment follows Twitch's reference.
+    #[test]
+    fn a_gif_shows_as_a_gif_and_any_other_address_as_its_title() {
+        let url = "https://media3.giphy.com/media/1Yd70DhNIgWbNVfhvI/giphy.gif?cid=095d7a5d19yvzfpy5p9m4wo1ae87br8dp4bczphl6imiycmv&ep=v1_gifs_search&rid=giphy.gif&ct=g";
+        let event = |address: &str| {
+            format!(
+                r#"{{"message_id":"3","chatter_user_login":"c","chatter_user_name":"C","color":"",
+                "message":{{"text":"[The L Word GIF by SHOWTIME]","fragments":[{{"type":"gif","text":"[The L Word GIF by SHOWTIME]",
+                "cheermote":null,"emote":null,"mention":null,"gif":{{"id":"1Yd70DhNIgWbNVfhvI","url":"{address}"}}}}]}}}}"#
+            )
+        };
+        let line = |address: &str| ChatLine::from_event(serde_json::from_str(&event(address)).unwrap(), &Badges::default(), &Emotes::default());
+        assert_eq!(line(url).parts, vec![Part::Gif { text: "[The L Word GIF by SHOWTIME]".into(), url: url.into() }]);
+        for other in ["http://media3.giphy.com/a.gif", "https://evil.example/giphy.com/a.gif", "https://giphy.com.evil.example/a.gif", "https://a b.giphy.com/x"] {
+            assert_eq!(line(other).parts, vec![Part::Text { text: "[The L Word GIF by SHOWTIME]".into() }], "{other}");
+        }
+    }
+
+    #[test]
+    fn a_fragment_without_text_still_reads() {
+        let event = r#"{"message_id":"4","chatter_user_login":"d","chatter_user_name":"D","color":"",
+            "message":{"text":"","fragments":[{"type":"something_new"}]}}"#;
+        let line = ChatLine::from_event(serde_json::from_str(event).unwrap(), &Badges::default(), &Emotes::default());
+        assert_eq!(line.parts, vec![Part::Text { text: String::new() }]);
     }
 
     #[test]

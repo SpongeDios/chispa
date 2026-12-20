@@ -33,9 +33,11 @@ export type Part =
   | { kind: "text"; text: string }
   /** `overlay`: the emote sits on top of the one before it, such as a hat. */
   | { kind: "emote"; text: string; url: string; overlay: boolean }
-  | { kind: "mention"; text: string; login: string };
+  | { kind: "mention"; text: string; login: string }
+  /** A GIF from GIPHY; `text` is its title, such as `[The L Word GIF by SHOWTIME]`. */
+  | { kind: "gif"; text: string; url: string };
 
-/** One line of chat. Every address in it points to Twitch's CDN. */
+/** One line of chat. Every address in it points to a host the CSP allows (Twitch, 7TV, BTTV, GIPHY). */
 export type ChatLine = {
   id: string;
   login: string;

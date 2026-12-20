@@ -27,6 +27,10 @@
   7TV, luego BTTV, luego FFZ. Cada palabra del texto que coincide se vuelve emote (`chat::with_emotes`). Los que van encima
   del emote anterior (`overlay`: la marca 256 de 7TV, la lista fija de BTTV) se apilan en `src/ui/ui.ts`. Las imágenes
   salen de `cdn.7tv.app` y `cdn.betterttv.net` (FFZ por la caché de BTTV), los únicos hosts nuevos de la CSP.
+- **GIFs:** los suscriptores de nivel 2 y 3 mandan GIFs de GIPHY. Llegan como fragmento `gif` con `gif.url`, que se
+  usa entero (Twitch pide no cambiarlo); el texto del fragmento es el título entre corchetes. `chat::gif_url` solo
+  acepta `https://` en `giphy.com` o un subdominio suyo (los vistos: `media3.giphy.com`); si no, queda el título como
+  texto. La CSP permite `https://*.giphy.com`. Se dibujan en su propia línea, hasta 120 px de alto (`.chat-gif`).
 - **Si la ventana se queda en blanco:** `platform::ViewWatch` + `recovery.rs` recargan la página o reinician la app, y
   lo anotan en `%LOCALAPPDATA%\io.github.spongedios.chispa\logs\chispa.log`.
 - **Escribir y responder:** `helix::send_chat` (Send Chat Message, `POST /helix/chat/messages`, máximo 500 caracteres).
