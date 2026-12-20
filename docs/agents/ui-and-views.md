@@ -14,6 +14,12 @@
   título grande de 30 px, cuerpo de 15–17 px, notas de 13 px.
 - **Íconos:** `icon()` en `ui.ts`, trazos de 24 unidades en el color del texto. Marcado fijo, nunca armado con datos.
 - **Un botón principal por pantalla**, como mucho (`kind: "primary"`). Las acciones de barra son `kind: "plain"`.
+- **Barra de título propia:** la ventana no tiene marco de Windows (`decorations: false` en `tauri.conf.json`).
+  `titleBar` en `ui.ts` dibuja el nombre y los tres botones; arrastrar la barra mueve la ventana
+  (`data-tauri-drag-region`) y doble clic la maximiza. Los botones piden `window` por `dispatch` (minimizar,
+  maximizar o restaurar, cerrar). `main.ts` la pone arriba de toda pantalla.
+- **Responder:** cada línea de chat trae un botón de responder que aparece al pasar el mouse (`chatLine` con
+  `onReply`), y una respuesta muestra arriba, en gris, a quién y qué contesta.
 
 ## Movimiento
 

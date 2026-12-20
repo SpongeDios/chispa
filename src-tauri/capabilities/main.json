@@ -1,7 +1,13 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "main",
-  "description": "Allow the main window to call dispatch, the one app command, and to hear the session, login and chat events",
+  "description": "Allow the main window to call dispatch, the one app command, to hear the session, login and chat events, and to be dragged (and maximized with a double click) by its own title bar",
   "windows": ["main"],
-  "permissions": ["allow-dispatch", "core:event:allow-listen", "core:event:allow-unlisten"]
+  "permissions": [
+    "allow-dispatch",
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
+    "core:window:allow-start-dragging",
+    "core:window:allow-internal-toggle-maximize"
+  ]
 }

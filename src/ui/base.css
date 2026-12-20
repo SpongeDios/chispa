@@ -225,3 +225,70 @@ button.list-row:active { background: var(--glass-strong); }
   text-shadow: 0 0 18px rgba(100, 210, 255, .45);
   user-select: all;
 }
+
+/* The app's own title bar, in place of Windows': dark, thin, the name at the left, three quiet buttons at the right. */
+.title-bar { flex: none; display: flex; align-items: center; height: 34px; padding-left: 14px; background: var(--canvas); }
+.title-bar-title {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--secondary);
+  font: 600 12px var(--font);
+  letter-spacing: .02em;
+  pointer-events: none;
+}
+.title-bar-title .icon { width: 13px; height: 13px; color: var(--accent); }
+.window-button {
+  width: 46px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: none;
+  color: var(--secondary);
+  cursor: pointer;
+  transition: background var(--motion-fade), color var(--motion-fade);
+}
+.window-button .icon { width: 16px; height: 16px; }
+.window-button:hover { background: var(--glass-strong); color: var(--text); }
+.window-close:hover { background: var(--red); color: #fff; }
+.window-button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+/* Answers: the message a line answers, above it; the Reply button, at the right while the pointer is over the line. */
+.chat-line { position: relative; }
+.chat-line-context {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 2px;
+  color: var(--secondary);
+  font-size: 12.5px;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.chat-line-context .icon { width: 13px; height: 13px; flex: none; transform: scaleY(-1); }
+.chat-line-context span { overflow: hidden; text-overflow: ellipsis; }
+.line-reply {
+  position: absolute;
+  top: 50%;
+  right: 10px;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  margin-top: -15px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--glass-strong);
+  color: var(--accent);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity var(--motion-fade) var(--motion-easing), transform var(--motion-fade) var(--motion-easing);
+}
+.line-reply .icon { width: 16px; height: 16px; }
+.chat-line:hover .line-reply, .line-reply:focus-visible { opacity: 1; }
+.line-reply:active { transform: scale(.9); }
+.line-reply:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.chat-line:hover { background: var(--glass); }
+.chat-line-mention:hover { background: var(--accent-soft); }

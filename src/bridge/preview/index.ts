@@ -28,13 +28,17 @@ export function join(channel: string): Channel {
 }
 
 const line = (id: string, displayName: string, color: string, parts: ChatLine["parts"]): ChatLine =>
-  ({ id, login: displayName.toLowerCase(), displayName, color, badges: [], parts, action: false });
+  ({ id, login: displayName.toLowerCase(), displayName, color, badges: [], parts, action: false, reply: null });
 
 export const sampleLines: ChatLine[] = [
   line("1", "Luna_Dev", "#a78bfa", [{ kind: "text", text: "buenas noches chat 👋" }]),
   line("2", "KappaKing", "#34d399", [{ kind: "text", text: "ese último round estuvo brutal" }]),
   line("3", "nico", "", [{ kind: "mention", text: `@${me}`, login: me }, { kind: "text", text: " ¿a qué hora es el stream mañana?" }]),
   line("4", "Mod_Sara", "#f472b6", [{ kind: "text", text: "recuerden: nada de spoilers" }]),
+  {
+    ...line("5", "KappaKing", "#34d399", [{ kind: "text", text: "a las 8, como siempre" }]),
+    reply: { id: "3", login: "nico", displayName: "nico", text: `@${me} ¿a qué hora es el stream mañana?` },
+  },
 ];
 
 /** Plays the sample stream to whoever hears the chat. */

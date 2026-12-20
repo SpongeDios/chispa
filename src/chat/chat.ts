@@ -72,7 +72,11 @@ export const chat: Feature = {
       const { line } = update;
       rememberName(names, line.displayName);
       for (const part of line.parts) if (part.kind === "emote" && seenEmotes.size < 2000) seenEmotes.add(part.text);
-      const piece = chatLine({ name: line.displayName, color: line.color, badges: line.badges, parts: line.parts, action: line.action, highlighted: namesMe(line, me) });
+      const piece = chatLine({
+        name: line.displayName, color: line.color, badges: line.badges, parts: line.parts, action: line.action,
+        highlighted: namesMe(line, me), reply: line.reply, replyLabel: t("answer"),
+        onReply: () => reply.set({ id: line.id, name: line.displayName }),
+      });
       lines.append(piece);
       while (lines.childElementCount > KEPT) lines.firstElementChild?.remove();
       if (atBottom) {

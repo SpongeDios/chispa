@@ -9,7 +9,11 @@ export type Request =
   | { kind: "logOut" }
   | { kind: "join"; channel: string }
   | { kind: "leave" }
-  | { kind: "send"; text: string; replyTo?: string };
+  | { kind: "send"; text: string; replyTo?: string }
+  | { kind: "window"; action: WindowAction };
+
+/** What the buttons of the app's own title bar ask of the window. */
+export type WindowAction = "minimize" | "toggleMaximize" | "close";
 
 export type Capabilities = { secrets: boolean; webPage: boolean; viewWatch: boolean };
 
@@ -42,7 +46,12 @@ export type ChatLine = {
   parts: Part[];
   /** A `/me` message. */
   action: boolean;
+  /** The message this one answers, or null. */
+  reply: ReplyView | null;
 };
+
+/** The message a line answers: who wrote it and what it said. */
+export type ReplyView = { id: string; login: string; displayName: string; text: string };
 
 export type ChatStatus = "connecting" | "live" | "reconnecting" | "failed";
 

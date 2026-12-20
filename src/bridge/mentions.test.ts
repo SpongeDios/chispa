@@ -3,7 +3,7 @@ import { test } from "node:test";
 import type { ChatLine } from "./desktop-types";
 import { mentions, namesMe } from "./mentions";
 
-const line = (login: string, parts: ChatLine["parts"]): ChatLine => ({ id: "1", login, displayName: login, color: "", badges: [], parts, action: false });
+const line = (login: string, parts: ChatLine["parts"]): ChatLine => ({ id: "1", login, displayName: login, color: "", badges: [], parts, action: false, reply: null });
 
 test("a name in the text counts as a whole word, with or without @", () => {
   assert.equal(mentions("@Chispa_Fan hola", "chispa_fan"), true);
@@ -23,9 +23,15 @@ test("a Twitch mention of the person names them", () => {
 });
 
 test("an emote that happens to spell the name is not a mention", () => {
-  assert.equal(namesMe(line("otro", [{ kind: "emote", text: "yo", url: "https://static-cdn.jtvnw.net/x" }]), "yo"), false);
+  assert.equal(namesMe(line("otro", [{ kind: "emote", text: "yo", url: "https://static-cdn.jtvnw.net/x", overlay: false }]), "yo"), false);
 });
 
 test("the person's own lines are not mentions", () => {
   assert.equal(namesMe(line("Yo", [{ kind: "text", text: "soy yo" }]), "yo"), false);
+});
+
+test("an answer to the person names them, though Twitch took the @ off the text", () => {
+  const answer = { ...line("otro", [{ kind: "text", text: "claro" }]), reply: { id: "9", login: "yo", displayName: "Yo", text: "¿vienes?" } };
+  assert.equal(namesMe(answer, "yo"), true);
+  assert.equal(namesMe({ ...answer, reply: { ...answer.reply, login: "alguien" } }, "yo"), false);
 });

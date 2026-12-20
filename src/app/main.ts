@@ -10,7 +10,7 @@ import { namesMe } from "../bridge/mentions";
 import { reply } from "../bridge/reply";
 import { show } from "../ui/dom";
 import { fadeIn } from "../ui/motion";
-import { statusLabel, tabBar } from "../ui/ui";
+import { statusLabel, tabBar, titleBar } from "../ui/ui";
 import { refusal, t } from "../i18n/messages";
 import { account } from "../account/account";
 import { chat } from "../chat/chat";
@@ -54,17 +54,26 @@ function tabs(context: Context & { session: Session & { state: "loggedIn" } }): 
   return [...screens.values(), bar.bar];
 }
 
+/** The app's own title bar, in place of Windows' (the window has no decorations). */
+function windowBar(): HTMLElement {
+  return titleBar({
+    title: t("appName"),
+    labels: { minimize: t("windowMinimize"), maximize: t("windowMaximize"), close: t("windowClose") },
+    onAction: action => void desktop.window(action),
+  });
+}
+
 async function render(): Promise<void> {
   let session: Session;
   try {
     session = await desktop.session();
   } catch (code) {
-    root.replaceChildren(statusLabel(refusal(code), "warning"));
+    root.replaceChildren(windowBar(), statusLabel(refusal(code), "warning"));
     return;
   }
   for (const stop of mounted.splice(0)) stop();
   const context: Context = { session, refresh: () => void render(), onUnmount: stop => mounted.push(stop) };
-  root.replaceChildren(...(session.state === "loggedIn" ? tabs({ ...context, session }) : [login.mount(context)]));
+  root.replaceChildren(windowBar(), ...(session.state === "loggedIn" ? tabs({ ...context, session }) : [login.mount(context)]));
   fadeIn(root);
 }
 

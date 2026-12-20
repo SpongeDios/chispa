@@ -9,6 +9,8 @@ pub enum Access {
     Read,
     /// Touches the Twitch account: the login, the token, or what is sent in its name.
     Account,
+    /// Minimizes, maximizes or closes the window that sends it.
+    Window,
 }
 
 /// The window that sent a request.
@@ -29,7 +31,7 @@ impl Origin {
     /// Checks the access a request needs.
     pub fn permits(self, access: Access) -> Result<(), Code> {
         match (self, access) {
-            (Self::Main, Access::Read | Access::Account) => Ok(()),
+            (Self::Main, Access::Read | Access::Account | Access::Window) => Ok(()),
         }
     }
 }

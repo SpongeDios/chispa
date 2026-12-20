@@ -21,7 +21,7 @@ export const mentions: Feature = {
       if (update.kind !== "line" || !namesMe(update.line, me)) return;
       const { line } = update;
       list.querySelector(":scope > .empty-state")?.remove();
-      const piece = chatLine({ name: line.displayName, color: line.color, badges: line.badges, parts: line.parts, action: line.action, highlighted: false });
+      const piece = chatLine({ name: line.displayName, color: line.color, badges: line.badges, parts: line.parts, action: line.action, highlighted: false, reply: line.reply });
       const answer = (): void => reply.set({ id: line.id, name: line.displayName });
       piece.tabIndex = 0;
       piece.setAttribute("role", "button");

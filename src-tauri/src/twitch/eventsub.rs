@@ -71,7 +71,7 @@ pub fn read(text: &str) -> Notice {
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum Update {
     Status { status: Status, code: Option<Code> },
-    Line { line: ChatLine },
+    Line { line: Box<ChatLine> },
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
@@ -189,7 +189,7 @@ async fn socket(
                 live = true;
                 send(Update::status(Status::Live));
             }
-            Notice::Chat(event) => send(Update::Line { line: ChatLine::from_event(*event, &pictures.badges, &pictures.emotes) }),
+            Notice::Chat(event) => send(Update::Line { line: Box::new(ChatLine::from_event(*event, &pictures.badges, &pictures.emotes)) }),
             Notice::Reconnect { url } => return Ended::Moved(url),
             Notice::Revoked { status } => {
                 return Ended::Stopped(match status.as_str() {

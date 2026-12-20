@@ -1,5 +1,5 @@
 /** The one door from the interface to the app. Features call `desktop`, never `invoke` or `listen`. */
-import type { AppInfo, Channel, ChatUpdate, LoginCode, Session } from "./desktop-types";
+import type { AppInfo, Channel, ChatUpdate, LoginCode, Session, WindowAction } from "./desktop-types";
 import { call, hear, native } from "./native/call";
 import * as preview from "./preview";
 
@@ -17,6 +17,8 @@ export const desktop = {
   logOut: (): Promise<void> => (native ? call({ kind: "logOut" }) : Promise.resolve()),
   join: (channel: string): Promise<Channel> => (native ? call({ kind: "join", channel }) : Promise.resolve(preview.join(channel))),
   leave: (): Promise<void> => (native ? call({ kind: "leave" }) : Promise.resolve()),
+  /** Minimizes, maximizes or closes the window, from the app's own title bar. */
+  window: (action: WindowAction): Promise<void> => (native ? call({ kind: "window", action }) : Promise.resolve()),
   /** Writes in the chat being read; `replyTo` is the id of the message it answers. */
   send: (text: string, replyTo?: string): Promise<void> => (native ? call({ kind: "send", text, replyTo }) : Promise.resolve()),
   /** The session changed: ask for it again. */

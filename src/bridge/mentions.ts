@@ -11,9 +11,11 @@ export function mentions(text: string, login: string): boolean {
   return new RegExp(`(^|[^\\w])@?${name}(?![\\w])`, "iu").test(text);
 }
 
-/** True when a line that someone else wrote names the person, by a Twitch mention or by name in the text. */
+/** True when a line that someone else wrote names the person: it answers them, mentions them, or says their name. */
 export function namesMe(line: ChatLine, login: string): boolean {
   if (!login || line.login.toLowerCase() === login.toLowerCase()) return false;
+  // An answer to one of the person's messages names them, even after Twitch's `@name` was taken off the text.
+  if (line.reply?.login.toLowerCase() === login.toLowerCase()) return true;
   return line.parts.some(part =>
     part.kind === "mention" ? part.login.toLowerCase() === login.toLowerCase() : part.kind === "text" && mentions(part.text, login));
 }

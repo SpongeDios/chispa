@@ -3,7 +3,7 @@
  * here, and only here may their classes be written (`npm run check:ui`). A piece that a view needs and this file lacks
  * is added here first.
  */
-import type { Badge, Part } from "../bridge/desktop-types";
+import type { Badge, Part, ReplyView } from "../bridge/desktop-types";
 import { h, type Child } from "./dom";
 
 /** The icons of the interface, drawn on a 24-unit grid in the current color. Fixed markup, never built from data. */
@@ -12,6 +12,10 @@ const ICONS = {
   mentions: '<circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-3.9 7.9"/>',
   account: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>',
   send: '<path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/>',
+  reply: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5V20"/>',
+  minimize: '<path d="M6 12h12"/>',
+  maximize: '<rect x="6" y="6" width="12" height="12" rx="2.5"/>',
+  close: '<path d="M7 7l10 10M17 7 7 17"/>',
   spark: '<path fill="currentColor" stroke="none" d="M12 1.5c.7 5.3 2.9 8.3 10.5 10.5-7.6 2.2-9.8 5.2-10.5 10.5C11.3 17.2 9.1 14.2 1.5 12 9.1 9.8 11.3 6.8 12 1.5z"/>',
 } as const;
 
@@ -148,14 +152,47 @@ export function codeDisplay(code: string): HTMLElement {
   return h("output", { class: "code-display", "aria-label": code }, code);
 }
 
-/** One line of chat. `highlighted` marks a mention of the person with the accent. Text never becomes HTML. */
-export function chatLine({ name, color, badges, parts, action, highlighted }: {
+/**
+ * One line of chat. `highlighted` marks a mention of the person with the accent; `reply` shows above the text the
+ * message it answers; `onReply` adds the Reply button that shows when the pointer is over the line. Text never
+ * becomes HTML.
+ */
+export function chatLine({ name, color, badges, parts, action, highlighted, reply, onReply, replyLabel = "" }: {
   name: string; color: string; badges: Badge[]; parts: Part[]; action: boolean; highlighted: boolean;
+  reply?: ReplyView | null; onReply?: () => void; replyLabel?: string;
 }): HTMLElement {
   const author = h("span", { class: "chat-author" }, ...badges.map(badge => h("img", { class: "badge", src: badge.url, alt: badge.title, title: badge.title })), name);
   if (color) author.style.color = color;
   const text = h("span", { class: action ? "chat-text chat-text-action" : "chat-text" }, ...messageParts(parts));
-  return h("article", { class: highlighted ? "chat-line chat-line-mention" : "chat-line" }, author, text);
+  const context = reply ? h("div", { class: "chat-line-context" }, icon("reply"), h("span", {}, `@${reply.displayName}: ${reply.text}`)) : undefined;
+  let button: HTMLButtonElement | undefined;
+  if (onReply) {
+    button = h("button", { class: "line-reply", type: "button", "aria-label": replyLabel, title: replyLabel }, icon("reply"));
+    button.addEventListener("click", event => {
+      event.stopPropagation();
+      onReply();
+    });
+  }
+  return h("article", { class: highlighted ? "chat-line chat-line-mention" : "chat-line" }, context, author, text, button);
+}
+
+/** The app's own title bar: the name at the left, the three window buttons at the right, draggable everywhere else. */
+export function titleBar({ title, labels, onAction }: {
+  title: string;
+  labels: { minimize: string; maximize: string; close: string };
+  onAction: (action: "minimize" | "toggleMaximize" | "close") => void;
+}): HTMLElement {
+  const control = (action: "minimize" | "toggleMaximize" | "close", symbol: IconName, label: string): HTMLButtonElement => {
+    const button = h("button", { class: action === "close" ? "window-button window-close" : "window-button", type: "button", "aria-label": label, title: label }, icon(symbol));
+    button.addEventListener("click", () => onAction(action));
+    return button;
+  };
+  return h("header", { class: "title-bar", "data-tauri-drag-region": true },
+    h("span", { class: "title-bar-title" }, icon("spark"), title),
+    control("minimize", "minimize", labels.minimize),
+    control("toggleMaximize", "maximize", labels.maximize),
+    control("close", "close", labels.close),
+  );
 }
 
 /** The pieces of a message. An overlay emote joins the emote before it in one stack, drawn on top of it. */

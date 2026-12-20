@@ -18,6 +18,18 @@ pub struct ChatEvent {
     #[serde(default)]
     pub badges: Vec<BadgeRef>,
     pub message: Message,
+    /// Present when the message answers another one.
+    #[serde(default)]
+    pub reply: Option<ReplyRef>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct ReplyRef {
+    pub parent_message_id: String,
+    #[serde(default)]
+    pub parent_message_body: String,
+    pub parent_user_login: String,
+    pub parent_user_name: String,
 }
 
 #[derive(Debug, Deserialize)]
@@ -74,6 +86,18 @@ pub struct ChatLine {
     pub parts: Vec<Part>,
     /// A `/me` message.
     pub action: bool,
+    /// The message this one answers.
+    pub reply: Option<ReplyView>,
+}
+
+/// The message a line answers: who wrote it and what it said.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ReplyView {
+    pub id: String,
+    pub login: String,
+    pub display_name: String,
+    pub text: String,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -122,6 +146,15 @@ impl ChatLine {
         if action {
             strip_action(&mut parts);
         }
+        let reply = event.reply.map(|parent| ReplyView {
+            id: parent.parent_message_id,
+            login: parent.parent_user_login,
+            display_name: parent.parent_user_name,
+            text: parent.parent_message_body,
+        });
+        if let Some(parent) = &reply {
+            strip_reply_mention(&mut parts, &parent.login);
+        }
         if emotes.len() > 0 {
             parts = parts.into_iter().flat_map(|part| with_emotes(part, emotes)).collect();
         }
@@ -138,6 +171,22 @@ impl ChatLine {
                 .collect(),
             parts,
             action,
+            reply,
+        }
+    }
+}
+
+/// Twitch writes `@name ` before an answer to `name`. The line shows whom it answers above the text, so the mention
+/// goes.
+fn strip_reply_mention(parts: &mut Vec<Part>, parent_login: &str) {
+    if !matches!(parts.first(), Some(Part::Mention { login, .. }) if login.eq_ignore_ascii_case(parent_login)) {
+        return;
+    }
+    parts.remove(0);
+    if let Some(Part::Text { text }) = parts.first_mut() {
+        *text = text.trim_start().to_owned();
+        if text.is_empty() {
+            parts.remove(0);
         }
     }
 }
@@ -269,6 +318,21 @@ pub(crate) mod tests {
                 emote("Clap", false),
             ]
         );
+    }
+
+    #[test]
+    fn an_answer_says_whom_it_answers_without_repeating_the_mention() {
+        let event = r#"{"message_id":"2","chatter_user_login":"b","chatter_user_name":"B","color":"",
+            "message":{"text":"@Luna_Dev claro que sí","fragments":[
+                {"type":"mention","text":"@Luna_Dev","mention":{"user_id":"1","user_name":"Luna_Dev","user_login":"luna_dev"}},
+                {"type":"text","text":" claro que sí"}]},
+            "reply":{"parent_message_id":"abc-1","parent_message_body":"¿vienes mañana?","parent_user_id":"1",
+                "parent_user_name":"Luna_Dev","parent_user_login":"luna_dev","thread_message_id":"abc-1",
+                "thread_user_id":"1","thread_user_name":"Luna_Dev","thread_user_login":"luna_dev"}}"#;
+        let line = ChatLine::from_event(serde_json::from_str(event).unwrap(), &Badges::default(), &Emotes::default());
+        assert_eq!(line.parts, vec![Part::Text { text: "claro que sí".into() }]);
+        let reply = line.reply.unwrap();
+        assert_eq!((reply.id.as_str(), reply.login.as_str(), reply.text.as_str()), ("abc-1", "luna_dev", "¿vienes mañana?"));
     }
 
     #[test]

@@ -7,11 +7,11 @@ Hace pocas cosas y bien:
 
 - Funciona solo con tu cuenta de Twitch.
 - Lee el chat de un canal en vivo, con emotes de Twitch, 7TV, BTTV y FFZ.
-- Escribe en el chat y responde a los mensajes.
+- Escribe en el chat y responde a cualquier mensaje.
 - Junta tus menciones en un panel para responderlas con un clic.
 
-Estado: etapa 2. Inicia sesión con Twitch, lee el chat de un canal con insignias y emotes (Twitch, 7TV, BTTV y FFZ),
-escribe y responde a tus menciones. Ver [PLAN.md](PLAN.md).
+Estado: versión 0.1.0. Bájala de [Releases](https://github.com/SpongeDios/chispa/releases) (Windows 10 y 11,
+64 bits). Ver [PLAN.md](PLAN.md).
 
 ## Correr
 

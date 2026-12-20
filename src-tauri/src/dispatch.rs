@@ -7,7 +7,7 @@ mod origin;
 mod request;
 
 pub use origin::Origin;
-pub use request::Request;
+pub use request::{Request, WindowAction};
 
 use crate::platform::{Capabilities, Code, System};
 use crate::service::Service;
@@ -34,6 +34,15 @@ pub async fn dispatch(window: WebviewWindow, request: Value) -> Result<Value, Co
         Request::Leave => {
             service.leave();
             Ok(Value::Null)
+        }
+        Request::Window { action } => {
+            let done = match action {
+                WindowAction::Minimize => window.minimize(),
+                WindowAction::ToggleMaximize if window.is_maximized().unwrap_or(false) => window.unmaximize(),
+                WindowAction::ToggleMaximize => window.maximize(),
+                WindowAction::Close => window.close(),
+            };
+            done.map(|()| Value::Null).map_err(|_| "workerUnavailable")
         }
         Request::Send { text, reply_to } => service.send(app, &text, reply_to.as_deref()).await.map(|()| Value::Null),
         Request::LogOut => {
@@ -98,6 +107,11 @@ mod tests {
             Request::Send { text: "hola".into(), reply_to: Some("abc-1".into()) }
         );
         assert_eq!(parse(json!({ "kind": "send", "text": "hola" })).unwrap(), Request::Send { text: "hola".into(), reply_to: None });
+        assert_eq!(
+            parse(json!({ "kind": "window", "action": "toggleMaximize" })).unwrap(),
+            Request::Window { action: WindowAction::ToggleMaximize }
+        );
+        assert!(parse(json!({ "kind": "window", "action": "destroy" })).is_err());
     }
 
     #[test]
